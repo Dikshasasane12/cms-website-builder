@@ -1,0 +1,89 @@
+/* ----Pradeep--- */
+
+:root {
+  /* Universal Colors */
+  --color-primary: #2563eb;
+  --color-primary-dark: #1e40af;
+  --color-secondary: #10b981;
+  --color-danger: #dc2626;
+  --color-muted: #6b7280;
+  --color-bg: #f9fafb;
+  --color-card: #ffffff;
+
+  /* Fonts */
+  --font-body: "Inter", sans-serif;
+  --font-heading: "Poppins", sans-serif;
+
+  /* Radius & Shadow */
+  --radius-base: 8px;
+
+  --shadow-base: 0 2px 6px rgba(0,0,0,0.05);
+}
+
+[data-theme="dark"] {
+  --color-bg: #0f172a;
+  --color-card: #1e293b;
+  --color-primary: #3b82f6;
+  --color-primary-dark: #1d4ed8;
+  --color-muted: #9ca3af;
+  --color-danger: #ef4444;
+  --color-text: #f1f5f9;
+}
+
+/* --Global styles-- */
+body {
+  font-family: var(--font-body);
+  background-color: var(--color-bg);
+  color: var(--color-text, #1f2937);
+}
+
+/* Reusable classes */
+.btn-primary {
+  @apply flex items-center gap-2 px-4 py-2 text-sm text-white rounded-md transition;
+  background-color: var(--color-primary);
+}
+.btn-primary:hover {
+  background-color: var(--color-primary-dark);
+}
+
+.btn-secondary {
+  @apply flex items-center gap-2 px-4 py-2 text-sm text-white rounded-md transition;
+  background-color: var(--color-secondary);
+}
+.btn-secondary:hover {
+  background-color: #059669;
+}
+
+.card {
+  background-color: var(--color-card);
+  border-radius: var(--radius-base);
+  box-shadow: var(--shadow-base);
+}
+
+.text-heading {
+  font-family: var(--font-heading);
+  color: var(--color-text, #1f2937);
+}
+
+/* ----Table Styles-- */
+
+.highlight {
+  background: #fde68a;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+
+.pagination-btn {
+  @apply px-3 py-1 border border-gray-300 rounded-md text-sm transition;
+}
+
+.pagination-btn:hover {
+  background-color: var(--color-primary);
+  color: white;
+}
+
+.pagination-btn.active {
+  background-color: var(--color-primary);
+  color: white;
+  border-color: var(--color-primary);
+}

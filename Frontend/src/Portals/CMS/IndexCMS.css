@@ -1,0 +1,153 @@
+   :root {
+       color-scheme: light;
+   }
+
+   * {
+       box-sizing: border-box;
+   }
+
+   html,
+   body,
+   #root {
+       width: 100%;
+
+       height: 100%;
+
+       margin: 0;
+   }
+
+   body {
+       font-family:
+           Inter,
+           system-ui,
+           -apple-system,
+           BlinkMacSystemFont,
+           "Segoe UI",
+           sans-serif;
+
+       background: #f3f4f6;
+   }
+
+   button,
+   input,
+   textarea,
+   select {
+       font: inherit;
+   }
+
+   @keyframes wb-fadeIn {
+       from {
+           opacity: 0;
+       }
+
+       to {
+           opacity: 1;
+       }
+   }
+
+   @keyframes wb-slideUp {
+       from {
+           opacity: 0;
+           transform: translateY(24px);
+       }
+
+       to {
+           opacity: 1;
+           transform: translateY(0);
+       }
+   }
+
+   @keyframes wb-slideLeft {
+       from {
+           opacity: 0;
+           transform: translateX(24px);
+       }
+
+       to {
+           opacity: 1;
+           transform: translateX(0);
+       }
+   }
+
+   @keyframes wb-slideRight {
+       from {
+           opacity: 0;
+           transform: translateX(-24px);
+       }
+
+       to {
+           opacity: 1;
+           transform: translateX(0);
+       }
+   }
+
+   @keyframes wb-zoomIn {
+       from {
+           opacity: 0;
+           transform: scale(0.85);
+       }
+
+       to {
+           opacity: 1;
+           transform: scale(1);
+       }
+   }
+
+   @keyframes wb-marquee-scroll {
+       from {
+           transform: translateX(0);
+       }
+
+       to {
+           transform: translateX(-50%);
+       }
+   }
+
+   .wb-hover-zoom {
+       transition: transform 0.25s ease;
+   }
+
+   .wb-hover-zoom:hover {
+       transform: scale(1.05);
+   }
+
+   .wb-hover-fade {
+       transition: opacity 0.25s ease;
+   }
+
+   .wb-hover-fade:hover {
+       opacity: 0.75;
+   }
+
+   .wb-hover-scale {
+       transition: transform 0.2s ease;
+   }
+
+   .wb-hover-scale:hover {
+       transform: scale(1.04);
+   }
+
+   .wb-hover-darken {
+       transition: filter 0.2s ease;
+   }
+
+   .wb-hover-darken:hover {
+       filter: brightness(0.88);
+   }
+
+   .wb-link {
+       text-decoration: none;
+       transition: color 0.15s ease;
+   }
+
+   .wb-link:hover {
+       color: var(--wb-link-hover) !important;
+   }
+
+   .wb-link-always .wb-link-text {
+       text-decoration: underline;
+   }
+
+   .wb-link-hover:hover .wb-link-text {
+       text-decoration: underline;
+   }

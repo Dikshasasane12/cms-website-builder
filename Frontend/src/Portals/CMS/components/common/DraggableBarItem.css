@@ -1,0 +1,8 @@
+.draggable-bar-item { touch-action: none; }
+.draggable-bar-item-editable { cursor: grab; }
+.draggable-bar-item-editable:active { cursor: grabbing; }
+.draggable-bar-item-editable:hover {
+  outline: 1px dashed var(--color-accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}

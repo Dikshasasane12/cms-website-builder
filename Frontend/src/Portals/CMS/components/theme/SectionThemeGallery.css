@@ -1,0 +1,121 @@
+.sth-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: transparent;
+}
+
+.sth-gallery {
+  position: fixed;
+  top: 70px;
+  left: 240px;
+  z-index: 1000;
+  width: 560px;
+  max-width: calc(100vw - 260px);
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+  padding: 14px 16px;
+  background: var(--color-panel-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+}
+
+.sth-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sth-header h4 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--color-text);
+}
+
+.sth-close {
+  border: none;
+  background: transparent;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+}
+
+.sth-close:hover {
+  color: var(--color-text);
+}
+
+.sth-hint {
+  margin: 4px 0 10px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.sth-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sth-gallery button.sth-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  height: auto !important;
+  min-height: 0;
+  padding: 6px !important;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.sth-gallery button.sth-card:hover {
+  background: #fde4d8;
+  border-color: #f4a582;
+}
+
+.sth-gallery .sth-preview {
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 150px;
+  height: 90px !important;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1px solid #5b6b8c;
+}
+
+.sth-gallery .sth-name {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--color-text);
+  text-align: center;
+}
+
+.sth-gallery .sth-box {
+  position: absolute;
+  display: block;
+  box-sizing: border-box;
+  border: 1px dashed #6b7280;
+}
+
+.sth-gallery .sth-box-image {
+  background: #dbeafe;
+  border-color: #3b82f6;
+}
+
+.sth-gallery .sth-box-button {
+  background: var(--color-accent);
+  border: none;
+  border-radius: 2px;
+}
+
+.sth-gallery .sth-box-container {
+  background: #f3f4f6;
+}

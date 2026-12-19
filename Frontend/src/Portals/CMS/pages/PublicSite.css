@@ -1,0 +1,36 @@
+.public-site {
+  min-height: 100vh;
+  background: #ffffff;
+  padding-top: 80px;
+  box-sizing: border-box;
+}
+
+.public-site-status {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #6b7280;
+  font-family: system-ui, sans-serif;
+  text-align: center;
+}
+
+.public-site-status h2 {
+  color: #1f2937;
+  font-size: 20px;
+  margin: 0;
+}
+
+/* The published site always fills the screen. The fixed 768px / 375px widths
+   in Canvas.css are only for the editor's device preview frames. */
+.preview-wrapper.public-site .page-frame {
+  width: 100%;
+  max-width: 100%;
+  box-shadow: none;
+}
+
+.public-site {
+  overflow-x: hidden;
+}

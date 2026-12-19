@@ -1,0 +1,248 @@
+.nmg-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    background: transparent;
+}
+
+.nmg-drawer {
+    position: fixed;
+    right: 340px;
+    top: 120px;
+    bottom: 16px;
+    width: 360px;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    padding: 14px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18);
+    overflow-y: auto;
+}
+
+.nmg-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+}
+
+.nmg-head h4 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #111827;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.nmg-head p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.nmg-x {
+    width: 26px;
+    height: 26px;
+    min-height: 0;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    font-size: 20px;
+    line-height: 1;
+    color: #6b7280;
+    cursor: pointer;
+}
+
+.nmg-x:hover {
+    background: #f3f4f6;
+}
+
+.nmg-search {
+    width: 100%;
+    height: 36px;
+    box-sizing: border-box;
+    margin: 0 0 10px;
+    padding: 0 14px;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 999px;
+    background: #f3f4f6;
+    font-size: 13px;
+    outline: none;
+}
+
+.nmg-search:focus {
+    border-color: #4f46e5;
+    background: #fff;
+}
+
+.nmg-chips {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.nmg-chip {
+    padding: 5px 14px;
+    border-radius: 999px;
+    border: 1.5px solid #d1d5db;
+    font-size: 12px;
+    font-weight: 600;
+    color: #111827;
+    cursor: pointer;
+    user-select: none;
+}
+
+.nmg-chip.is-on {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #fff;
+}
+
+.nmg-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.nmg-card {
+    position: relative;
+    box-sizing: border-box;
+    padding: 8px;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 10px;
+    cursor: pointer;
+    background: #fff;
+}
+
+.nmg-card:hover {
+    border-color: #93c5fd;
+}
+
+.nmg-card.is-current {
+    border-color: #2563eb;
+    background: #eff6ff;
+}
+
+.nmg-badge {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    z-index: 2;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #6366f1;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.nmg-name {
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #111827;
+    text-align: center;
+}
+
+.nmg-empty {
+    grid-column: 1 / -1;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.nmg-mini {
+    position: relative;
+    height: 84px;
+    background: #f3f4f6;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.nmg-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 22px;
+    padding: 0 8px;
+    background: #0f2a5f;
+}
+
+.nmg-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: #fff;
+}
+
+.nmg-line {
+    width: 14px;
+    height: 3px;
+    border-radius: 2px;
+    background: #cbd5e1;
+}
+
+.nmg-burger {
+    margin-left: auto;
+    color: #fff;
+    font-size: 12px;
+    line-height: 1;
+}
+
+.nmg-pop {
+    position: absolute;
+    left: 30px;
+    top: 24px;
+    width: 46px;
+    padding: 4px;
+    background: #fff;
+    border-radius: 4px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .2);
+}
+
+.nmg-pop i {
+    display: block;
+    height: 4px;
+    margin: 4px 0;
+    border-radius: 2px;
+    background: #94a3b8;
+}
+
+.nmg-pop-wide {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0 8px;
+}
+
+.nmg-pop-side {
+    left: 78px;
+    top: 32px;
+    width: 34px;
+}
+
+.nmg-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 8px;
+}
+
+.nmg-tabs b,
+.nmg-tabs u {
+    display: block;
+    width: 26px;
+    height: 12px;
+    border-radius: 3px;
+    background: #cbd5e1;
+}
+
+.nmg-tabs b {
+    background: #2563eb;
+}
