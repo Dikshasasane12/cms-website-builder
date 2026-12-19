@@ -83,4 +83,17 @@ Uploaded files are ignored by Git; the `.gitkeep` file preserves the folder.
 | `CmsWebsiteBuilder.Application` | Services, DTOs, and interfaces |
 | `CmsWebsiteBuilder.Domain` | Entities |
 | `CmsWebsiteBuilder.Infrastructure` | EF Core context, repositories, password hashing, and user context |
+## Screenshots
+
+| Landing page | Builder |
+|---|---|
+| ![Landing page](docs/screenshots/landing.png) | ![Builder](docs/screenshots/builder.png) |
+
+| Preview | My Websites |
+|---|---|
+| ![Preview](docs/screenshots/preview.png) | ![My Websites](docs/screenshots/my-websites.png) |
+
+| Sign up | Log in |
+|---|---|
+| ![Sign up](docs/screenshots/signup.png) | ![Log in](docs/screenshots/login.png) |
 
