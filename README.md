@@ -4,6 +4,14 @@ A standalone website builder with a React (Vite) frontend in `Frontend/` and a .
 ASP.NET Core API with EF Core in `Backend/`. Settings are kept in code; there are no
 `appsettings` files.
 
+## Screenshots
+
+### Public landing page
+![CMS Website Builder landing page](docs/screenshots/landing-page.png)
+
+### Website builder editor
+![CMS Website Builder editor](docs/screenshots/website-builder-editor.png)
+
 ## Requirements
 - .NET 10 SDK
 - Node.js 20 or newer
@@ -23,8 +31,8 @@ uses Windows authentication:
 Server=localhost;Database=cmsdb;Trusted_Connection=True;TrustServerCertificate=True;
 ```
 
-Set `Server` to the server name you connect to in SSMS, such as `.\SQLEXPRESS` or
-`(localdb)\MSSQLLocalDB`. The code also documents a SQL-login alternative with a placeholder
+Set `Server` to the server name you connect to in SSMS, such as `.\\SQLEXPRESS` or
+`(localdb)\\MSSQLLocalDB`. The code also documents a SQL-login alternative with a placeholder
 password. Keep real passwords and signing keys out of source control.
 
 ## 3. Apply the existing migration
@@ -83,17 +91,3 @@ Uploaded files are ignored by Git; the `.gitkeep` file preserves the folder.
 | `CmsWebsiteBuilder.Application` | Services, DTOs, and interfaces |
 | `CmsWebsiteBuilder.Domain` | Entities |
 | `CmsWebsiteBuilder.Infrastructure` | EF Core context, repositories, password hashing, and user context |
-## Screenshots
-
-| Landing page | Builder |
-|---|---|
-| ![Landing page](docs/screenshots/landing.png) | ![Builder](docs/screenshots/builder.png) |
-
-| Preview | My Websites |
-|---|---|
-| ![Preview](docs/screenshots/preview.png) | ![My Websites](docs/screenshots/my-websites.png) |
-
-| Sign up | Log in |
-|---|---|
-| ![Sign up](docs/screenshots/signup.png) | ![Log in](docs/screenshots/login.png) |
-
