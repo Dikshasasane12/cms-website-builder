@@ -3,7 +3,7 @@ import { API_BASE_URL } from "./http";
 import { useCmsAuthStore } from "../auth/cmsAuthStore";
 
 // Same address and same login token that the rest of the builder uses.
-const API_BASE = API_BASE_URL.replace(/\/$/, "");
+const API_BASE = API_BASE_URL;
 const getToken = () => useCmsAuthStore.getState().token;
 export const MEDIA_UNAVAILABLE_MESSAGE = "Media uploads are not available yet.";
 let mediaEndpointUnavailable = false;
@@ -68,7 +68,7 @@ const toMedia = (dto: MediaDto): UploadedMedia => ({
     id: dto.id,
     name: dto.name,
     type: dto.type as MediaType,
-    src: dto.src.startsWith("http") ? dto.src : `${API_BASE}${dto.src}`, // this URL is what gets saved in the website
+    src: dto.src,
     size: dto.size,
 });
 

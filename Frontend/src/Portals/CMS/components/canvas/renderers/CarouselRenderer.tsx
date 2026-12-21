@@ -11,6 +11,7 @@ import {
   getBoxShadow,
   getOpacity,
 } from '../../../utils/effects';
+import { resolveMediaUrl } from '../../../../../config/mediaUrl';
 
 interface Props {
   component: WebsiteComponent;
@@ -31,7 +32,7 @@ function SlideView({ slide, position, fit }: SlideViewProps) {
   if (slide.src) {
     return (
       <img
-        src={slide.src}
+        src={resolveMediaUrl(slide.src)}
         alt={slide.alt}
         draggable={false}
         style={{

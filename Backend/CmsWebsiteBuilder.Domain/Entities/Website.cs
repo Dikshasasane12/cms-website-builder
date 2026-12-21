@@ -15,9 +15,9 @@ public class Website
 
 	public string Slug { get; set; } = string.Empty; // for public URLs later
 
-	// Optional custom host name, e.g. "www.samplesite.test". Stored lowercase and
-	// unique across all websites, so one name can only ever open one site.
-	// null = the site only has its /site/{id} link.
+	// Public address slug; pre-existing host values remain supported. Stored
+	// lowercase and unique across all websites, so one address opens one site.
+	// null = the site only has its /cms/site/{id} link.
 	public string? Domain { get; set; }
 
 	// The entire builder state (pages, components, navbar, footer) stored as raw JSON text.

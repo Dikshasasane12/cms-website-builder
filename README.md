@@ -74,6 +74,16 @@ are limited to 10 requests per minute per client IP. In development, Vite forwar
 Uploaded files are stored on disk in
 `Backend/CmsWebsiteBuilder.Api/Uploads/` and served from `/uploads/{stored-file-name}`.
 Uploaded files are ignored by Git; the `.gitkeep` file preserves the folder.
+Saving a website makes it publicly available immediately at `/s/{address}`; the existing
+`/cms/site/{id}` public route remains available for compatibility.
+
+## Deploy frontend on Netlify
+
+Create a Netlify site for the repository with **Base directory** set to `Frontend`.
+The included `Frontend/netlify.toml` configures the build command as `npm run build`,
+the publish directory as `dist`, Node.js 22, and SPA fallback routing for refreshes
+and deep links. Set the Netlify environment variable `VITE_API_URL` to your deployed
+API origin (for example `https://<your-app>.azurewebsites.net`, without a trailing slash).
 
 ## API endpoints
 - `POST /api/cms-auth/register` and `/login` (public; rate-limited)

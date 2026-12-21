@@ -10,7 +10,7 @@ export type WebsiteResponse = {
 
 export class NotFoundError extends Error { }
 
-// The chosen domain name belongs to another website (HTTP 409).
+// The chosen public address belongs to another website (HTTP 409).
 export class DomainTakenError extends Error { }
 
 // Turns a failed save into the right error, with the server's message when it sent one.
@@ -18,7 +18,7 @@ async function saveError(res: Response, fallback: string): Promise<Error> {
   if (res.status === 401) return new Error("Please log in to save your website.");
   if (res.status === 404) return new NotFoundError("Website not found for this account");
   const text = await res.text().catch(() => "");
-  if (res.status === 409) return new DomainTakenError(text || "That domain name is already taken.");
+  if (res.status === 409) return new DomainTakenError(text || "That address is already taken. Please choose another.");
   if (res.status === 400 && text) return new Error(text);
   return new Error(fallback);
 }
@@ -55,8 +55,8 @@ export async function getPublicWebsite(id: string): Promise<WebsiteResponse> {
   return res.json();
 }
 
-// No auth — finds the site registered for a domain name. Returns null when
-// no site uses that name (so the caller can show the builder instead).
+// No auth — finds the site registered for an address or legacy host value.
+// Returns null when no site uses that value.
 export async function getPublicWebsiteByDomain(domain: string): Promise<WebsiteResponse | null> {
   const res = await fetch(`${API_BASE_URL}/api/websites/by-domain/${encodeURIComponent(domain)}`);
   if (res.status === 404) return null;

@@ -12,7 +12,7 @@ import PagesPanel from "./components/pages/PagesPanel";
 import { useBuilderStore } from "./store/builder.store";
 import type { NavbarData, FooterData, Page, NavbarItemKey, FooterItemKey } from "./types/website.types";
 import { createWebsite, updateWebsite, getWebsite, NotFoundError, DomainTakenError } from "./api/websiteApi";
-import { normalizeDomain, isValidDomain } from "./utils/domain";
+import { isValidAddress, slugifyWebsiteName } from "./utils/domain";
 import type { WebsiteContent } from "./types/website.types";
 import { useUndoRedo } from "./hooks/useUndoRedo";
 import { startEditorSessionFor, clearEditorSession } from "./utils/editorSession";
@@ -152,6 +152,8 @@ function ConfigCMSInner() {
     const [websiteDomain, setWebsiteDomain] = useState<string>(
         () => localStorage.getItem("websiteDomain") ?? ""
     );
+    const [savedWebsiteDomain, setSavedWebsiteDomain] = useState<string | null>(null);
+    const [addressEdited, setAddressEdited] = useState(false);
 
     const [websiteName, setWebsiteName] = useState<string>(
         () => localStorage.getItem("websiteName") ?? ""
@@ -302,13 +304,19 @@ function ConfigCMSInner() {
     }, [websiteDomain]);
 
     useEffect(() => {
+        if (!addressEdited) setWebsiteDomain(slugifyWebsiteName(websiteName));
+    }, [websiteName, addressEdited]);
+
+    useEffect(() => {
         if (!websiteId) return;
 
         getWebsite(websiteId)
             .then((res) => {
                 const content: WebsiteContent = JSON.parse(res.contentJson);
                 setWebsiteName(res.name);
-                setWebsiteDomain(res.domain ?? "");
+                setSavedWebsiteDomain(res.domain ?? null);
+                setWebsiteDomain(res.domain ?? slugifyWebsiteName(res.name));
+                setAddressEdited(Boolean(res.domain));
                 setNavbar(content.navbar);
                 setFooter(content.footer);
                 if (content.footer.section) setFooterSection(content.footer.section);
@@ -511,10 +519,14 @@ function ConfigCMSInner() {
             return;
         }
 
-        // Optional. "SampleSite" becomes "www.samplesite.test"; empty = no custom domain.
-        const domain = normalizeDomain(websiteDomain);
-        if (domain && !isValidDomain(domain)) {
-            alert("The domain name is not valid. Use letters, numbers and hyphens, e.g. www.samplesite.test");
+        const domain = websiteDomain.trim().toLowerCase();
+        const unchangedLegacyAddress = Boolean(
+            websiteId &&
+            savedWebsiteDomain &&
+            domain === savedWebsiteDomain.toLowerCase() &&
+            !isValidAddress(domain)
+        );
+        if (!isValidAddress(domain) && !unchangedLegacyAddress) {
             return;
         }
 
@@ -531,19 +543,15 @@ function ConfigCMSInner() {
         function onSaved(res: { id: string; name: string; domain?: string | null }) {
             setWebsiteId(res.id);
             setWebsiteName(res.name);
-            setWebsiteDomain(res.domain ?? "");
+            setWebsiteDomain(res.domain ?? slugifyWebsiteName(res.name));
+            setSavedWebsiteDomain(res.domain ?? null);
+            setAddressEdited(true);
             localStorage.setItem("websiteId", res.id);
-
-            const publicUrl = res.domain
-                ? `${window.location.protocol}//${res.domain}${window.location.port ? ":" + window.location.port : ""}`
-                : `${window.location.origin}/cms/site/${res.id}`;
-            navigator.clipboard?.writeText(publicUrl).catch(() => { });
-            alert(`Saved! Public link (copied to clipboard):\n${publicUrl}`);
         }
 
         function onFailed(err: unknown) {
             if (err instanceof DomainTakenError) {
-                alert(err.message || "That domain name is already taken. Please choose another.");
+                alert(err.message || "That address is already taken. Please choose another.");
                 return;
             }
             console.error("Save failed:", err);
@@ -567,14 +575,6 @@ function ConfigCMSInner() {
             }
             onFailed(err);
         });
-    }
-
-    function handleViewPublishedSite() {
-        if (!websiteId) {
-            alert("Save the website first to get a public link.");
-            return;
-        }
-        window.open(`${window.location.origin}/cms/site/${websiteId}`, "_blank");
     }
 
     const handleClearAll = () => {
@@ -645,14 +645,37 @@ function ConfigCMSInner() {
                     )}
 
                     {!isPreview && (
-                        <input
-                            type="text"
-                            className="website-name-input"
-                            placeholder="Domain, e.g. www.samplesite.test"
-                            maxLength={100}
-                            value={websiteDomain}
-                            onChange={(event) => setWebsiteDomain(event.target.value)}
-                        />
+                        <div className="website-address-field">
+                            <label htmlFor="website-address">Address</label>
+                            <div className="website-address-input">
+                                <span>{window.location.origin}/s/</span>
+                                <input
+                                    id="website-address"
+                                    type="text"
+                                    autoCapitalize="none"
+                                    autoCorrect="off"
+                                    maxLength={40}
+                                    value={websiteDomain}
+                                    aria-invalid={!isValidAddress(websiteDomain) && !(
+                                        savedWebsiteDomain &&
+                                        websiteDomain.toLowerCase() === savedWebsiteDomain.toLowerCase()
+                                    )}
+                                    aria-describedby="website-address-error"
+                                    onChange={(event) => {
+                                        setAddressEdited(true);
+                                        setWebsiteDomain(event.target.value.toLowerCase());
+                                    }}
+                                />
+                            </div>
+                            {!isValidAddress(websiteDomain) && !(
+                                savedWebsiteDomain &&
+                                websiteDomain.toLowerCase() === savedWebsiteDomain.toLowerCase()
+                            ) && (
+                                <span id="website-address-error" className="website-address-error" role="status">
+                                    Use 3–40 lowercase letters, numbers, or single hyphens; start and end with a letter or number. Reserved addresses are unavailable.
+                                </span>
+                            )}
+                        </div>
                     )}
 
                     {!isPreview && (
@@ -680,7 +703,16 @@ function ConfigCMSInner() {
                     )}
 
                     {!isPreview && websiteId && (
-                        <button className="btn btn-secondary" onClick={handleViewPublishedSite}>View Published Site</button>
+                        <a
+                            className="btn btn-secondary"
+                            href={savedWebsiteDomain
+                                ? `${window.location.origin}/s/${encodeURIComponent(savedWebsiteDomain)}`
+                                : `/cms/site/${websiteId}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            View live site
+                        </a>
                     )}
 
                     <button className="btn btn-secondary" onClick={() => setIsPreview((prev) => !prev)}>

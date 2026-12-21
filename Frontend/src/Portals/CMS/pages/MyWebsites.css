@@ -90,7 +90,27 @@
   color: #9ca3af;
 }
 
+.my-websites-address {
+  color: #4f46e5;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
 .my-websites-actions {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+@media (max-width: 700px) {
+  .my-websites-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .my-websites-actions {
+    justify-content: flex-start;
+  }
 }

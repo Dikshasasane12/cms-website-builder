@@ -10,6 +10,7 @@ import {
   getImageFilter,
   getOpacity,
 } from '../../../utils/effects';
+import { resolveMediaUrl } from '../../../../../config/mediaUrl';
 
 interface Props {
   component: WebsiteComponent;
@@ -64,7 +65,7 @@ function ImageRenderer({ component, isPreview }: Props) {
 
   return (
     <img
-      src={component.content.src}
+      src={resolveMediaUrl(component.content.src)}
       alt={component.content.alt}
       draggable={false}
       onError={() => setHasError(true)}

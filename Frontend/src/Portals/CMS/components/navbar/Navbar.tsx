@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import type { NavbarData, NavLink, NavbarItemKey, ItemPosition, MenuType } from "../../types/website.types";
 import DraggableBarItem from "../common/DraggableBarItem";
+import { resolveMediaUrl } from "../../../../config/mediaUrl";
 
 import "./Navbar.css";
 
@@ -364,7 +365,7 @@ function Navbar({
         <span className="navbar-logo">
           {data.logoUrl && !logoError ? (
             <img
-              src={data.logoUrl}
+              src={resolveMediaUrl(data.logoUrl)}
               alt={data.logoText}
               className="navbar-logo-img"
               style={{ height: `${data.logoHeight}px` }}

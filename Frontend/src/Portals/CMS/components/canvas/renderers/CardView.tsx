@@ -4,6 +4,7 @@ import { SiteContext } from '../SiteContext';
 import { getButtonLinkType } from '../../../utils/buttonLink';
 import { getBoxShadow } from '../../../utils/effects';
 import { safeUrl } from '../../../utils/safeUrl';
+import { resolveMediaUrl } from '../../../../../config/mediaUrl';
 
 // Same link behaviour as ButtonRenderer: only works in Preview / published site.
 export function useOpenLink(isPreview?: boolean) {
@@ -88,14 +89,14 @@ export function CardView({ item, style, isPreview }: CardViewProps) {
     if (banner) {
       visual = (
         <img
-          src={item.imageUrl} alt={item.title ?? ''}
+          src={resolveMediaUrl(item.imageUrl)} alt={item.title ?? ''}
           style={{ ...common, width: `calc(100% + ${padding * 2}px)`, margin: `-${padding}px -${padding}px 0` }}
         />
       );
     } else {
       visual = (
         <img
-          src={item.imageUrl} alt={item.title ?? ''}
+          src={resolveMediaUrl(item.imageUrl)} alt={item.title ?? ''}
           style={{
             ...common, width: imageHeight,
             borderRadius: imageStyle === 'round' ? '50%' : 14,

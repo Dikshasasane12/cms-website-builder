@@ -1,4 +1,5 @@
 import type { WebsiteComponent } from '../../../types/website.types';
+import { resolveMediaUrl } from '../../../../../config/mediaUrl';
 
 interface Props {
     component: WebsiteComponent;
@@ -68,8 +69,8 @@ function VideoRenderer({ component, isPreview }: Props) {
     return (
         <div style={box}>
             <video
-                src={src}
-                poster={content.poster || undefined}
+                src={resolveMediaUrl(src)}
+                poster={content.poster ? resolveMediaUrl(content.poster) : undefined}
                 controls={content.controls !== false}
                 autoPlay={isPreview && !!content.autoplay}
                 loop={!!content.loop}

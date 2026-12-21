@@ -1,7 +1,6 @@
 import { useCmsAuthStore } from "../auth/cmsAuthStore";
-import { API } from "../../../config/api";
+import { API_BASE_URL } from "../../../config/api";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? API.API_URL();
 let redirectingAfterUnauthorized = false;
 
 export async function authFetch(path: string, options: RequestInit = {}, tokenOverride?: string): Promise<Response> {

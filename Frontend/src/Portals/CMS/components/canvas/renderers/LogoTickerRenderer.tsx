@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 
 import type { WebsiteComponent, LogoItem } from '../../../types/website.types';
 import { getBoxShadow, getOpacity } from '../../../utils/effects';
+import { resolveMediaUrl } from '../../../../../config/mediaUrl';
 
 interface Props {
   component: WebsiteComponent;
@@ -13,7 +14,7 @@ function LogoView({ logo, height }: { logo: LogoItem; height: number }) {
   if (logo.src) {
     return (
       <img
-        src={logo.src}
+        src={resolveMediaUrl(logo.src)}
         alt={logo.alt}
         draggable={false}
         style={{ height, width: 'auto', objectFit: 'contain', userSelect: 'none', flexShrink: 0 }}

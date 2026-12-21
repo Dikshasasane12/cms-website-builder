@@ -24,7 +24,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 			_ = entity.Property(w => w.Content).HasColumnType("nvarchar(max)");
 			_ = entity.HasIndex(w => w.Slug);
 
-			// One domain name can only ever belong to one website. Enforced by the
+			// One public address can only ever belong to one website. Enforced by the
 			// database itself, so it also holds for two saves at the same moment.
 			// (Several websites may have no domain: NULLs don't count as equal.)
 			_ = entity.Property(w => w.Domain).HasMaxLength(450);

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent 
 import { addMediaToCanvas } from "./addToCanvas";
 import { libraryStore, type MediaType, type UploadedMedia } from "./mediaStore";
 import { ACCEPT, deleteMediaOnServer, listMedia, MEDIA_UNAVAILABLE_MESSAGE, uploadMedia, validateFile } from "../../api/mediaApi";
+import { resolveMediaUrl } from "../../../../config/mediaUrl";
 import "./uploads.css";
 
 // Other files may still import these types from here.
@@ -214,12 +215,12 @@ export default function UploadsPanel() {
                                         if (event.key === "Enter" && event.target === event.currentTarget) addMediaToCanvas(item.type, item.src, item.name);
                                     }}>
                                     <div className={`uploads-preview uploads-preview-${item.type.toLowerCase()}`}>
-                                        {item.type === "Image" && <img src={item.src} alt={item.name} draggable={false} />}
-                                        {item.type === "Video" && <video src={item.src} muted playsInline preload="metadata" />}
+                                        {item.type === "Image" && <img src={resolveMediaUrl(item.src)} alt={item.name} draggable={false} />}
+                                        {item.type === "Video" && <video src={resolveMediaUrl(item.src)} muted playsInline preload="metadata" />}
                                         {item.type === "Audio" && (
                                             <div className="uploads-audio-preview">
                                                 <div className="uploads-audio-icon"><Icon name="Audio" /></div>
-                                                <audio className="uploads-audio-player" src={item.src} controls preload="metadata"
+                                                <audio className="uploads-audio-player" src={resolveMediaUrl(item.src)} controls preload="metadata"
                                                     onClick={(event) => event.stopPropagation()} />
                                             </div>
                                         )}

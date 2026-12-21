@@ -4,6 +4,7 @@ import { getKnownSocialIcon } from "./socialIcons";
 import DraggableBarItem from "../common/DraggableBarItem";
 import Icon from "../common/Icon";
 import "./Footer.css";
+import { resolveMediaUrl } from "../../../../config/mediaUrl";
 
 type FooterProps = {
   data: FooterData;
@@ -86,7 +87,7 @@ function Footer({ data, isSelected, onSelect, isPreviewMode, onUpdateItemPositio
         <div className="footer-brand">
           <div className="footer-brand-logo">
             {data.logoUrl ? (
-              <img src={data.logoUrl} alt={data.logoText || "Logo"} />
+              <img src={resolveMediaUrl(data.logoUrl)} alt={data.logoText || "Logo"} />
             ) : (
               <span>{data.logoText}</span>
             )}

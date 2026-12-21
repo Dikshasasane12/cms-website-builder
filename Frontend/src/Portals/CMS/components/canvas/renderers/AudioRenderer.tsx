@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { WebsiteComponent } from '../../../types/website.types';
+import { resolveMediaUrl } from '../../../../../config/mediaUrl';
 
 interface Props {
     component: WebsiteComponent;
@@ -259,7 +260,7 @@ function AudioRenderer({ component, isPreview }: Props) {
                                 <div
                                     style={{
                                         width: 48, height: 48, borderRadius: 6, flexShrink: 0,
-                                        background: t.image ? `url(${t.image}) center / cover no-repeat` : THUMBS[i % THUMBS.length],
+                                        background: t.image ? `url("${resolveMediaUrl(t.image)}") center / cover no-repeat` : THUMBS[i % THUMBS.length],
                                         display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff',
                                     }}
                                 >
@@ -280,7 +281,7 @@ function AudioRenderer({ component, isPreview }: Props) {
                     style={{
                         flex: 'none', height: 58, boxSizing: 'border-box', padding: '0 18px', color: '#fff',
                         borderRadius: radius, boxShadow: shadowFor('#1c3a1c'),
-                        background: cover ? `linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.25)), url(${cover}) center / cover no-repeat` : FOREST,
+                        background: cover ? `linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.25)), url("${resolveMediaUrl(cover)}") center / cover no-repeat` : FOREST,
                         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                     }}
                 >
@@ -304,7 +305,7 @@ function AudioRenderer({ component, isPreview }: Props) {
             <div
                 style={{
                     position: 'relative', height: '100%',
-                    background: cover ? `url(${cover}) center / cover no-repeat` : 'transparent',
+                    background: cover ? `url("${resolveMediaUrl(cover)}") center / cover no-repeat` : 'transparent',
                 }}
             >
                 {!cover && (
@@ -341,7 +342,7 @@ function AudioRenderer({ component, isPreview }: Props) {
         <div style={shell}>
             <audio
                 ref={audioRef}
-                src={track.src}
+                src={resolveMediaUrl(track.src)}
                 loop={tracks.length === 1 && loop}
                 muted={muted}
                 onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}

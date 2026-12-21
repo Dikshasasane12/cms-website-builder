@@ -12,10 +12,10 @@ public class WebsiteService(IWebsiteRepository repo) : IWebsiteService
 	private readonly IWebsiteRepository _repo = repo;
 
 	private const string InvalidDomainMessage =
-		"Domain name is not valid. Use letters, numbers and hyphens, e.g. www.samplesite.test";
+		"Address must be 3 to 40 characters, use lowercase letters, numbers and single hyphens, and cannot be a reserved word.";
 
 	private const string DomainTakenMessage =
-		"That domain name is already taken. Please choose another.";
+		"That address is already taken. Please choose another.";
 
 	private static WebsiteResponse ToResponse(Website w)
 	{
@@ -25,17 +25,14 @@ public class WebsiteService(IWebsiteRepository repo) : IWebsiteService
 	public async Task<ServiceResult<WebsiteResponse>> CreateAsync(SaveWebsiteRequest request, int ownerId)
 	{
 		string domain = DomainName.Normalize(request.Domain);
-		if (domain.Length > 0)
+		if (!DomainName.IsValid(domain))
 		{
-			if (!DomainName.IsValid(domain))
-			{
-				return ServiceResult.BadRequest<WebsiteResponse>(InvalidDomainMessage);
-			}
+			return ServiceResult.BadRequest<WebsiteResponse>(InvalidDomainMessage);
+		}
 
-			if (await _repo.IsDomainTakenAsync(domain, null))
-			{
-				return ServiceResult.Conflict<WebsiteResponse>(DomainTakenMessage);
-			}
+		if (await _repo.IsDomainTakenAsync(domain, null))
+		{
+			return ServiceResult.Conflict<WebsiteResponse>(DomainTakenMessage);
 		}
 
 		Website website = new()
@@ -43,7 +40,7 @@ public class WebsiteService(IWebsiteRepository repo) : IWebsiteService
 			Name = request.Name,
 			Content = request.ContentJson,
 			OwnerId = ownerId,
-			Domain = domain.Length > 0 ? domain : null,
+			Domain = domain,
 		};
 
 		try
@@ -59,16 +56,26 @@ public class WebsiteService(IWebsiteRepository repo) : IWebsiteService
 
 	public async Task<ServiceResult<WebsiteResponse>> UpdateAsync(Guid id, SaveWebsiteRequest request, int ownerId)
 	{
+		Website? existing = await _repo.GetByIdAsync(id, ownerId);
+		if (existing is null)
+		{
+			return ServiceResult.NotFound<WebsiteResponse>();
+		}
+
 		// null = leave the domain unchanged, "" = remove it
 		string? domain = request.Domain is null ? null : DomainName.Normalize(request.Domain);
-		if (!string.IsNullOrEmpty(domain))
+		if (domain is not null)
 		{
-			if (!DomainName.IsValid(domain))
+			// Old saved domains (for example example.com) remain editable without
+			// forcing an address migration. Any changed value must be a valid slug.
+			bool unchangedLegacyDomain = string.Equals(existing.Domain, domain, StringComparison.OrdinalIgnoreCase)
+				&& !DomainName.IsValid(domain);
+			if (!DomainName.IsValid(domain) && !unchangedLegacyDomain)
 			{
 				return ServiceResult.BadRequest<WebsiteResponse>(InvalidDomainMessage);
 			}
 
-			if (await _repo.IsDomainTakenAsync(domain, id))
+			if (!unchangedLegacyDomain && await _repo.IsDomainTakenAsync(domain, id))
 			{
 				return ServiceResult.Conflict<WebsiteResponse>(DomainTakenMessage);
 			}
@@ -104,7 +111,7 @@ public class WebsiteService(IWebsiteRepository repo) : IWebsiteService
 			: ServiceResult.Ok(ToResponse(site));
 	}
 
-	// The published site registered for a custom domain name (e.g. www.samplesite.test).
+	// Looks up the public address slug and continues to resolve legacy host values.
 	public async Task<ServiceResult<WebsiteResponse>> GetPublicByDomainAsync(string domain)
 	{
 		Website? site = await _repo.GetPublicByDomainAsync(DomainName.Normalize(domain));

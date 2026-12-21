@@ -94,14 +94,16 @@ public class WebsiteRepository(AppDbContext db) : IWebsiteRepository
 		return await _db.Websites.FindAsync(id);
 	}
 
-	// Public view by custom domain. The domain is already lowercase.
+	// Public view by address or legacy domain value.
 	public async Task<Website?> GetPublicByDomainAsync(string domain)
 	{
-		return await _db.Websites.FirstOrDefaultAsync(w => w.Domain == domain);
+		return await _db.Websites.FirstOrDefaultAsync(w => w.Domain != null &&
+			EF.Functions.Collate(w.Domain, "Latin1_General_100_CI_AS") == domain);
 	}
 
 	public async Task<bool> IsDomainTakenAsync(string domain, Guid? exceptWebsiteId)
 	{
-		return await _db.Websites.AnyAsync(w => w.Domain == domain && w.Id != exceptWebsiteId);
+		return await _db.Websites.AnyAsync(w => w.Domain != null &&
+			EF.Functions.Collate(w.Domain, "Latin1_General_100_CI_AS") == domain && w.Id != exceptWebsiteId);
 	}
 }

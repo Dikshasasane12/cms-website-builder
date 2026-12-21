@@ -13,6 +13,7 @@ import "./MyWebsites.css";
 function MyWebsites() {
   const [sites, setSites] = useState<WebsiteResponse[] | null>(null);
   const [error, setError] = useState(false);
+  const [copiedWebsiteId, setCopiedWebsiteId] = useState<string | null>(null);
 
   useEffect(() => {
     getAllWebsites()
@@ -24,6 +25,23 @@ function MyWebsites() {
   }, []);
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  function publicUrl(site: WebsiteResponse): string {
+    return site.domain
+      ? `${window.location.origin}/s/${encodeURIComponent(site.domain)}`
+      : `${window.location.origin}/cms/site/${site.id}`;
+  }
+
+  async function copyLink(site: WebsiteResponse) {
+    try {
+      await navigator.clipboard.writeText(publicUrl(site));
+      setCopiedWebsiteId(site.id);
+      window.setTimeout(() => setCopiedWebsiteId(null), 1800);
+    } catch (copyError) {
+      console.error("Could not copy website address:", copyError);
+      alert("Couldn't copy the address. Please copy it from the address shown.");
+    }
+  }
 
   function handleDelete(site: WebsiteResponse) {
     const confirmed = window.confirm(`Delete "${site.name}"? This can't be undone.`);
@@ -73,13 +91,19 @@ function MyWebsites() {
             <li key={site.id} className="my-websites-row">
               <div className="my-websites-info">
                 <span className="my-websites-name">{site.name}</span>
+                <a className="my-websites-address" href={publicUrl(site)} target="_blank" rel="noopener noreferrer">
+                  {publicUrl(site)}
+                </a>
                 <span className="my-websites-date">
                   Updated {new Date(site.updatedAt).toLocaleString()}
                 </span>
               </div>
 
               <div className="my-websites-actions">
-                <Link to={`/cms/site/${site.id}`} className="btn btn-secondary" target="_blank">View</Link>
+                <a href={publicUrl(site)} className="btn btn-secondary" target="_blank" rel="noopener noreferrer">Open</a>
+                <button className="btn btn-secondary" onClick={() => void copyLink(site)}>
+                  {copiedWebsiteId === site.id ? "Copied" : "Copy link"}
+                </button>
                 <Link to={`/cms/?id=${site.id}`} className="btn btn-primary">Edit</Link>
                 <button
                   className="btn btn-danger"

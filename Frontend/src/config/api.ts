@@ -657,3 +657,5 @@ export const API = {
   EMAIL_BASE: () => getEnvVariable(ApiEnum.EMAIL_BASE),
   CURRENTCUSTOMER_BASE: () => getEnvVariable(ApiEnum.CURRENTCUSTOMER_BASE),
 };
+
+export const API_BASE_URL = (import.meta.env.VITE_API_URL ?? API.API_URL()).replace(/\/+$/, "");
