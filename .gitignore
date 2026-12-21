@@ -11,3 +11,4 @@ secrets.json
 !.env.example
 Backend/CmsWebsiteBuilder.Api/Uploads/*
 !Backend/CmsWebsiteBuilder.Api/Uploads/.gitkeep
+**/Properties/PublishProfiles/
