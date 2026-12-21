@@ -1,12 +1,13 @@
 using CmsWebsiteBuilder.Application.Common;
 using CmsWebsiteBuilder.Application.Interfaces;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 
 namespace CmsWebsiteBuilder.Infrastructure.Storage;
 
-public class MediaFileStorage(IWebHostEnvironment environment) : IMediaFileStorage
+public class MediaFileStorage(IWebHostEnvironment environment, IConfiguration configuration) : IMediaFileStorage
 {
-	private readonly string _uploadsDirectory = Path.Combine(environment.ContentRootPath, "Uploads");
+	private readonly string _uploadsDirectory = UploadPathResolver.Resolve(environment, configuration);
 
 	public async Task SaveAsync(string storedName, Stream content, CancellationToken cancellationToken)
 	{

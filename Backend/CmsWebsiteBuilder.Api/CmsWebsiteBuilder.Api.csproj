@@ -21,4 +21,9 @@
 		<PackageReference Include="System.IdentityModel.Tokens.Jwt" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<Content Remove="Uploads\**" />
+		<None Remove="Uploads\**" />
+	</ItemGroup>
+
 </Project>

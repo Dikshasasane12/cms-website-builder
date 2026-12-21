@@ -9,6 +9,7 @@ using CmsWebsiteBuilder.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using System.Globalization;
@@ -26,6 +27,25 @@ public class Program
 
 		// Settings live in code (Configuration/LocalSettings.cs) instead of appsettings.json
 		LocalSettings.AddTo(builder.Configuration);
+		ValidateProductionSettings(builder.Configuration, builder.Environment);
+
+		string[] allowedOrigins = (builder.Configuration["Cors:AllowedOrigins"] ?? string.Empty)
+			.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		_ = builder.Services.AddCors(options =>
+		{
+			options.AddPolicy("Frontend", policy =>
+			{
+				policy.WithOrigins(allowedOrigins)
+					.AllowAnyHeader()
+					.WithMethods("GET", "POST", "PUT", "DELETE", "OPTIONS");
+			});
+		});
+		_ = builder.Services.Configure<ForwardedHeadersOptions>(options =>
+		{
+			options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+			options.KnownIPNetworks.Clear();
+			options.KnownProxies.Clear();
+		});
 
 		// Controllers
 		_ = builder.Services.AddControllers();
@@ -78,8 +98,9 @@ public class Program
 	{
 		// DbContext connection string
 		string connectionString =
-			builder.Configuration.GetConnectionString("DefaultConnection")
-			?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is not configured.");
+			builder.Configuration.GetConnectionString("AMFDBConnectionString")
+			?? builder.Configuration.GetConnectionString("DefaultConnection")
+			?? throw new InvalidOperationException("ConnectionStrings:AMFDBConnectionString is not configured.");
 
 		// Migration history is kept in the same "CMS" schema as the tables
 		_ = builder.Services.AddDbContext<AppDbContext>(options =>
@@ -99,9 +120,6 @@ public class Program
 		_ = builder.Services.AddScoped<ISectionTemplateService, SectionTemplateService>();
 		_ = builder.Services.AddHttpContextAccessor();
 		_ = builder.Services.AddScoped<IUserContext, UserContext>();
-
-		// NOTE: no CORS policy is registered here. In development the Vite proxy forwards /api
-		// to this API. For a separately hosted frontend, add a CORS policy.
 
 		_ = builder.Services.Configure<CmsAuthOptions>(builder.Configuration.GetSection("CmsAuth"));
 		CmsAuthOptions cmsAuth = builder.Configuration.GetSection("CmsAuth").Get<CmsAuthOptions>() ?? new CmsAuthOptions();
@@ -132,7 +150,7 @@ public class Program
 
 	public async Task ConfigAppAsync(WebApplication app)
 	{
-		string uploadsDirectory = Path.Combine(app.Environment.ContentRootPath, "Uploads");
+		string uploadsDirectory = UploadPathResolver.Resolve(app.Environment, app.Configuration);
 		Directory.CreateDirectory(uploadsDirectory);
 
 		// Optional: apply pending EF migrations at startup. Off by default; the usual way is
@@ -149,6 +167,7 @@ public class Program
 			}
 		}
 
+		_ = app.UseForwardedHeaders();
 		_ = app.UseHttpsRedirection();
 		FileExtensionContentTypeProvider contentTypeProvider = new();
 		contentTypeProvider.Mappings[".m4a"] = "audio/mp4";
@@ -160,9 +179,97 @@ public class Program
 			ContentTypeProvider = contentTypeProvider,
 		});
 		_ = app.UseRouting();
+		_ = app.UseCors("Frontend");
 		_ = app.UseRateLimiter();
 		_ = app.UseAuthentication();
 		_ = app.UseAuthorization();
 		_ = app.MapControllers();
+		_ = app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
+	}
+
+	private static void ValidateProductionSettings(ConfigurationManager configuration, IHostEnvironment environment)
+	{
+		if (environment.IsDevelopment())
+		{
+			return;
+		}
+
+		string? authKey = configuration["CmsAuth:Key"];
+		if (string.IsNullOrWhiteSpace(authKey) ||
+			authKey.Length < 32 ||
+			LocalSettings.IsPlaceholderCmsAuthKey(authKey))
+		{
+			throw new InvalidOperationException(
+				"Production startup blocked: CmsAuth:Key must be at least 32 characters and must not use the LocalSettings placeholder.");
+		}
+
+		string? connectionString =
+			configuration.GetConnectionString("AMFDBConnectionString") ??
+			configuration.GetConnectionString("DefaultConnection");
+		if (string.IsNullOrWhiteSpace(connectionString) || IsLocalOrWindowsAuthConnection(connectionString))
+		{
+			throw new InvalidOperationException(
+				"Production startup blocked: ConnectionStrings:AMFDBConnectionString must use a non-local SQL Server connection string without Windows authentication.");
+		}
+	}
+
+	private static bool IsLocalOrWindowsAuthConnection(string connectionString)
+	{
+#if DEBUG
+		if (string.Equals(
+			connectionString.Trim(),
+			LocalSettings.ConnectionString,
+			StringComparison.OrdinalIgnoreCase))
+		{
+			return true;
+		}
+#endif
+
+		foreach (string item in connectionString.Split(';', StringSplitOptions.RemoveEmptyEntries))
+		{
+			int separator = item.IndexOf('=');
+			if (separator < 0)
+			{
+				continue;
+			}
+
+			string key = item[..separator].Trim();
+			string value = item[(separator + 1)..].Trim().Trim('"', '\'');
+			if (key.Equals("Server", StringComparison.OrdinalIgnoreCase) ||
+				key.Equals("Data Source", StringComparison.OrdinalIgnoreCase) ||
+				key.Equals("Address", StringComparison.OrdinalIgnoreCase) ||
+				key.Equals("Addr", StringComparison.OrdinalIgnoreCase) ||
+				key.Equals("Network Address", StringComparison.OrdinalIgnoreCase))
+			{
+				string host = value.StartsWith("tcp:", StringComparison.OrdinalIgnoreCase)
+					? value[4..]
+					: value;
+				if (host.Contains("localhost", StringComparison.OrdinalIgnoreCase) ||
+					host.Contains("(localdb)", StringComparison.OrdinalIgnoreCase) ||
+					host.Equals(".", StringComparison.Ordinal) ||
+					host.StartsWith(@".\", StringComparison.Ordinal) ||
+					host.Equals("127.0.0.1", StringComparison.Ordinal) ||
+					host.Equals("::1", StringComparison.Ordinal))
+				{
+					return true;
+				}
+			}
+
+			if ((key.Equals("Trusted_Connection", StringComparison.OrdinalIgnoreCase) ||
+				key.Equals("Integrated Security", StringComparison.OrdinalIgnoreCase)) &&
+				(value.Equals("true", StringComparison.OrdinalIgnoreCase) ||
+				value.Equals("yes", StringComparison.OrdinalIgnoreCase) ||
+				value.Equals("sspi", StringComparison.OrdinalIgnoreCase)))
+			{
+				return true;
+			}
+
+			if (value.Contains("<password>", StringComparison.OrdinalIgnoreCase))
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 }

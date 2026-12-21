@@ -25,7 +25,8 @@ instance, right-click **Databases**, select **New Database...**, enter `cmsdb`, 
 
 ## 2. Configure the SQL Server connection
 Edit `Backend/CmsWebsiteBuilder.Api/Configuration/LocalSettings.cs`. The default connection
-uses Windows authentication:
+uses Windows authentication. Environment variables override the in-code values; the database
+connection key is `ConnectionStrings__AMFDBConnectionString`.
 
 ```text
 Server=localhost;Database=cmsdb;Trusted_Connection=True;TrustServerCertificate=True;
@@ -84,6 +85,37 @@ The included `Frontend/netlify.toml` configures the build command as `npm run bu
 the publish directory as `dist`, Node.js 22, and SPA fallback routing for refreshes
 and deep links. Set the Netlify environment variable `VITE_API_URL` to your deployed
 API origin (for example `https://<your-app>.azurewebsites.net`, without a trailing slash).
+
+## Deploy backend on Azure
+
+1. Create an Azure SQL logical server and a **free offer** Azure SQL database (where the
+   offer is available for your subscription and region). Configure the database firewall
+   to allow connections from the App Service outbound IP addresses.
+2. From `Backend/`, apply the existing schema to Azure SQL. Supply the Azure connection
+   string directly; no migration is created:
+
+   ```powershell
+   dotnet ef database update --project CmsWebsiteBuilder.Infrastructure --startup-project CmsWebsiteBuilder.Api --connection "<azure connection string>"
+   ```
+
+3. Create a **Web App** on the **Free F1** plan, using the .NET 10 runtime stack. In the
+   App Service **Configuration** page, add these values under **Application settings**:
+
+   | Name | Value |
+   |---|---|
+   | `ConnectionStrings__AMFDBConnectionString` | Azure SQL connection string using SQL authentication, for example `Server=tcp:<server>.database.windows.net,1433;Initial Catalog=<database>;Persist Security Info=False;User ID=<user>;Password=<secret>;MultipleActiveResultSets=False;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;` |
+   | `CmsAuth__Key` | A private signing key of at least 32 characters; do not use the development key from `LocalSettings.cs`. |
+   | `Cors__AllowedOrigins` | Your exact Netlify origin, for example `https://<site>.netlify.app` (comma-separate origins if needed). |
+   | `Storage__UploadsPath` | A persistent App Service path, such as `D:\home\data\Uploads` for Windows or `/home/data/Uploads` for Linux. |
+
+   These settings override the development defaults in `LocalSettings.cs`. Do not put
+   production credentials in source control or add an `appsettings` file.
+4. Publish `CmsWebsiteBuilder.Api` from Visual Studio: right-click the API project, choose
+   **Publish**, select the Azure App Service created above, and publish the **Release**
+   configuration. The API creates the configured uploads directory at startup; uploaded
+   files are excluded from the publish package.
+5. Open `https://<app-name>.azurewebsites.net/health`. A healthy deployment returns
+   HTTP 200 with `{"status":"ok"}`.
 
 ## API endpoints
 - `POST /api/cms-auth/register` and `/login` (public; rate-limited)
