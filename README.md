@@ -1,8 +1,19 @@
 # CMS Website Builder
 
-A standalone website builder with a React (Vite) frontend in `Frontend/` and a .NET 10,
-ASP.NET Core API with EF Core in `Backend/`. Settings are kept in code; there are no
-`appsettings` files.
+A drag-and-drop website builder. Users sign up, design pages in a visual editor, save them, and get a public link such as `/s/my-website`.
+
+- **Frontend:** React + Vite + TypeScript, in `Frontend/`
+- **Backend:** .NET 10 ASP.NET Core Web API with EF Core, in `Backend/`
+- **Database:** Microsoft SQL Server (schema `CMS`)
+
+Settings are kept in code and in environment variables. There are no `appsettings` files.
+
+## Live Demo
+
+- App: https://sitescraft.netlify.app
+- API health check: https://dikshacms-builder.runasp.net/health
+
+The app runs on free plans (Netlify for the frontend, MonsterASP.NET for the API and database), so the first request after a quiet period can be slow.
 
 ## Screenshots
 
@@ -12,52 +23,74 @@ ASP.NET Core API with EF Core in `Backend/`. Settings are kept in code; there ar
 ### Website builder editor
 ![CMS Website Builder editor](docs/screenshots/website-builder-editor.png)
 
+## Features
+
+- Landing page, sign up, log in and log out
+- Protected pages: the builder and My Websites need a login, and the requested page is restored after login
+- Visual editor with drag and drop, a properties panel, ready-made templates, and Preview
+- Navbar, footer, forms, images, video and audio components
+- Media library: upload, list and delete your own files
+- Custom section templates: save a section and reuse it
+- Public address from the website name, for example `/s/sample-studio` (no login needed to view)
+- Form submissions from published sites, listed for the site owner
+- Rate limiting on login and register (10 requests per minute per client IP)
+
+## Tech stack
+
+| Area | Technology |
+|---|---|
+| Frontend | React, Vite, TypeScript, React Router, Zustand |
+| Backend | .NET 10, ASP.NET Core, EF Core 10, JWT authentication |
+| Database | SQL Server |
+| Hosting | Netlify (frontend), MonsterASP.NET (API and database) |
+
 ## Requirements
+
 - .NET 10 SDK
 - Node.js 20 or newer
-- Microsoft SQL Server (Developer, Express, or LocalDB) and SQL Server Management Studio (SSMS)
+- Microsoft SQL Server (Developer, Express or LocalDB) and SQL Server Management Studio (SSMS)
 
-Install the .NET 10 SDK and Node.js 20+ if needed, then install SQL Server and SSMS.
+## Run locally
 
-## 1. Install SQL Server and create the database
-Install SQL Server and SSMS if they are not already available. In SSMS, connect to your
-instance, right-click **Databases**, select **New Database...**, enter `cmsdb`, and select **OK**.
+### 1. Create the database
 
-## 2. Configure the SQL Server connection
-Edit `Backend/CmsWebsiteBuilder.Api/Configuration/LocalSettings.cs`. The default connection
-uses Windows authentication. Environment variables override the in-code values; the database
-connection key is `ConnectionStrings__AMFDBConnectionString`.
+In SSMS, connect to your instance, right-click **Databases**, choose **New Database...**, enter `cmsdb`, and select **OK**. Leave it empty.
+
+### 2. Set the connection
+
+Edit `Backend/CmsWebsiteBuilder.Api/Configuration/LocalSettings.cs`. The default uses Windows authentication:
 
 ```text
 Server=localhost;Database=cmsdb;Trusted_Connection=True;TrustServerCertificate=True;
 ```
 
-Set `Server` to the server name you connect to in SSMS, such as `.\\SQLEXPRESS` or
-`(localdb)\\MSSQLLocalDB`. The code also documents a SQL-login alternative with a placeholder
-password. Keep real passwords and signing keys out of source control.
+Set `Server` to the name you use in SSMS, such as `.\SQLEXPRESS` or `(localdb)\MSSQLLocalDB`. Environment variables override the values in code. The connection setting is `ConnectionStrings__AMFDBConnectionString`.
 
-## 3. Apply the existing migration
-From `Backend/`, restore the local EF tool and apply the existing migration:
+Keep real passwords and signing keys out of source control.
+
+### 3. Create the tables
+
+From `Backend/`:
 
 ```powershell
 dotnet tool restore
 dotnet ef database update --project CmsWebsiteBuilder.Infrastructure --startup-project CmsWebsiteBuilder.Api
 ```
 
-`CmsWebsiteBuilder.Infrastructure/Migrations/` contains the `InitialCreate` and
-`AddMediaAndSectionTemplates` migrations. On a fresh clone, run `dotnet ef database update` to
-apply both; do not generate another migration.
+`CmsWebsiteBuilder.Infrastructure/Migrations/` already contains `InitialCreate` and `AddMediaAndSectionTemplates`. Do not create another migration on a fresh clone.
 
-## 4. Run the API
+### 4. Run the API
+
 From `Backend/`:
 
 ```powershell
 dotnet run --project CmsWebsiteBuilder.Api --launch-profile http
 ```
 
-The HTTP profile listens on `http://localhost:5066`.
+It listens on `http://localhost:5066`.
 
-## 5. Run the frontend
+### 5. Run the frontend
+
 From `Frontend/`:
 
 ```powershell
@@ -65,71 +98,93 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173/` for the public landing page. Sign up at `/signup` or log in at
-`/login`. The builder at `/cms` and My Websites at `/cms/sites` require authentication and send
-logged-out visitors to login; after authentication the requested page is restored. Legacy
-`/cms/login` and `/cms/register` URLs redirect to the public auth pages. Login and registration
-are limited to 10 requests per minute per client IP. In development, Vite forwards `/api` and
-`/uploads` requests to `http://localhost:5066`.
+Open `http://localhost:5173/`. In development, Vite forwards `/api` and `/uploads` to `http://localhost:5066`, so `VITE_API_URL` stays empty.
 
-Uploaded files are stored on disk in
-`Backend/CmsWebsiteBuilder.Api/Uploads/` and served from `/uploads/{stored-file-name}`.
-Uploaded files are ignored by Git; the `.gitkeep` file preserves the folder.
-Saving a website makes it publicly available immediately at `/s/{address}`; the existing
-`/cms/site/{id}` public route remains available for compatibility.
+## How it works
 
-## Deploy frontend on Netlify
+- Sign up at `/signup` and log in at `/login`. After signing up you are sent to the login page.
+- The builder is at `/cms` and My Websites is at `/cms/sites`. Logged-out visitors are sent to the login page.
+- The website name becomes the address (`/s/{address}`). Saving a site makes it public immediately, and the existing `/cms/site/{id}` route still works.
+- Uploaded files are stored on the server disk in `Backend/CmsWebsiteBuilder.Api/Uploads/` and served from `/uploads/{stored-file-name}`. Git ignores uploaded files, and `.gitkeep` keeps the folder.
 
-Create a Netlify site for the repository with **Base directory** set to `Frontend`.
-The included `Frontend/netlify.toml` configures the build command as `npm run build`,
-the publish directory as `dist`, Node.js 22, and SPA fallback routing for refreshes
-and deep links. Set the Netlify environment variable `VITE_API_URL` to your deployed
-API origin (for example `https://<your-app>.azurewebsites.net`, without a trailing slash).
+## Deploy
 
-## Deploy backend on Azure
+The steps below are what this project uses: Netlify for the frontend and MonsterASP.NET for the API and SQL Server database.
 
-1. Create an Azure SQL logical server and a **free offer** Azure SQL database (where the
-   offer is available for your subscription and region). Configure the database firewall
-   to allow connections from the App Service outbound IP addresses.
-2. From `Backend/`, apply the existing schema to Azure SQL. Supply the Azure connection
-   string directly; no migration is created:
+### 1. Database (MonsterASP.NET)
+
+1. Create an **MSSQL** database in the MonsterASP.NET control panel.
+2. Open the database and select the **Remote access** tab. Turn it on, then note the public server name, port, login and password.
+3. From `Backend/`, create the tables from your own PC. Replace the placeholders:
 
    ```powershell
-   dotnet ef database update --project CmsWebsiteBuilder.Infrastructure --startup-project CmsWebsiteBuilder.Api --connection "<azure connection string>"
+   dotnet ef database update --project CmsWebsiteBuilder.Infrastructure --startup-project CmsWebsiteBuilder.Api --connection "Server=<remote server>,1433;Database=<db name>;User Id=<login>;Password=<password>;Encrypt=False;Connect Timeout=60;"
    ```
 
-3. Create a **Web App** on the **Free F1** plan, using the .NET 10 runtime stack. In the
-   App Service **Configuration** page, add these values under **Application settings**:
+Do not commit this connection string anywhere. Use a long, private database password.
+
+### 2. API (MonsterASP.NET)
+
+1. Create a **Website** with the **.NET 10** runtime. This gives an address such as `https://<name>.runasp.net`.
+2. Open the website, then **Scripting**, then **Environment variables**, and add:
 
    | Name | Value |
    |---|---|
-   | `ConnectionStrings__AMFDBConnectionString` | Azure SQL connection string using SQL authentication, for example `Server=tcp:<server>.database.windows.net,1433;Initial Catalog=<database>;Persist Security Info=False;User ID=<user>;Password=<secret>;MultipleActiveResultSets=False;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;` |
-   | `CmsAuth__Key` | A private signing key of at least 32 characters; do not use the development key from `LocalSettings.cs`. |
-   | `Cors__AllowedOrigins` | Your exact Netlify origin, for example `https://<site>.netlify.app` (comma-separate origins if needed). |
-   | `Storage__UploadsPath` | A persistent App Service path, such as `D:\home\data\Uploads` for Windows or `/home/data/Uploads` for Linux. |
+   | `ConnectionStrings__AMFDBConnectionString` | The database connection string. Use the **Local access** server name, because the app runs inside MonsterASP.NET. |
+   | `CmsAuth__Key` | A private random signing key of at least 32 characters |
+   | `Cors__AllowedOrigins` | Your exact Netlify address, without a trailing slash (comma-separate several origins) |
+   | `Storage__UploadsPath` | Optional. A custom folder for uploaded files |
 
-   These settings override the development defaults in `LocalSettings.cs`. Do not put
-   production credentials in source control or add an `appsettings` file.
-4. Publish `CmsWebsiteBuilder.Api` from Visual Studio: right-click the API project, choose
-   **Publish**, select the Azure App Service created above, and publish the **Release**
-   configuration. The API creates the configured uploads directory at startup; uploaded
-   files are excluded from the publish package.
-5. Open `https://<app-name>.azurewebsites.net/health`. A healthy deployment returns
-   HTTP 200 with `{"status":"ok"}`.
+   Release builds do not include the development key or the local connection string. The API refuses to start in production if these settings are missing or still use placeholders.
+3. Under **Deploy**, enable **WebDeploy** and download the publish profile.
+4. In Visual Studio, right-click `CmsWebsiteBuilder.Api`, choose **Publish**, import the profile, and publish the **Release** configuration.
+5. Under **HTTPS**, turn on the free certificate. The Netlify site uses `https`, so the API must also use `https`.
+6. Restart the website, then open `https://<name>.runasp.net/health`. A healthy API returns `{"status":"ok"}`.
+
+The publish profile contains login details. Do not commit it. `.gitignore` excludes `**/Properties/PublishProfiles/`.
+
+### 3. Frontend (Netlify)
+
+1. Create a Netlify site from this repository with:
+   - **Base directory:** `Frontend`
+   - **Build command:** `npm run build`
+   - **Publish directory:** `dist`
+2. Add the environment variable `VITE_API_URL` with your API address, for example `https://<name>.runasp.net`, without a trailing slash.
+3. Trigger a new deploy with **Clear cache and deploy site**. Vite reads `VITE_API_URL` at build time, so a new deploy is needed after changing it.
+
+`Frontend/netlify.toml` already sets the build command, the publish directory, Node.js 22, and the fallback that makes deep links such as `/s/my-site` work after a refresh.
+
+### Free plan limits
+
+- Hosting is free, so the first request after a quiet period can be slow.
+- The free database has 1 GB of storage and no automatic backups. Take a `.bak` backup from the control panel when needed.
+- Uploaded files use the website's disk space.
 
 ## API endpoints
-- `POST /api/cms-auth/register` and `/login` (public; rate-limited)
+
+- `POST /api/cms-auth/register` and `POST /api/cms-auth/login` (public, rate-limited)
+- `GET /health` (public)
 - `/api/websites` (authenticated CMS endpoints)
-- `GET /api/websites/{id}/public` and `/by-domain/{domain}` (public)
-- `POST /api/websites/{websiteId}/form-submissions` (public); reading/deleting submissions requires auth
-- `GET /api/websites/{websiteId}/form-submissions` and `DELETE /api/websites/{websiteId}/form-submissions/{id}` (owner-authenticated)
-- `GET /api/media?page=1&pageSize=100`, `POST /api/media` (multipart field `file`), and `DELETE /api/media/{id}` (authenticated, owner-scoped)
-- `GET /api/section-templates`, `POST /api/section-templates`, and `DELETE /api/section-templates/{id}` (authenticated, owner-scoped)
+- `GET /api/websites/{id}/public` and `GET /api/websites/by-domain/{address}` (public)
+- `POST /api/websites/{websiteId}/form-submissions` (public)
+- `GET /api/websites/{websiteId}/form-submissions` and `DELETE /api/websites/{websiteId}/form-submissions/{id}` (owner only)
+- `GET /api/media?page=1&pageSize=100`, `POST /api/media` (multipart field `file`) and `DELETE /api/media/{id}` (authenticated, owner only)
+- `GET /api/section-templates`, `POST /api/section-templates` and `DELETE /api/section-templates/{id}` (authenticated, owner only)
 
 ## Project layout
+
 | Project | Role |
 |---|---|
-| `CmsWebsiteBuilder.Api` | Controllers, JWT setup, `Program.cs`, and local configuration |
-| `CmsWebsiteBuilder.Application` | Services, DTOs, and interfaces |
+| `CmsWebsiteBuilder.Api` | Controllers, JWT setup, `Program.cs` and local configuration |
+| `CmsWebsiteBuilder.Application` | Services, DTOs and interfaces |
 | `CmsWebsiteBuilder.Domain` | Entities |
-| `CmsWebsiteBuilder.Infrastructure` | EF Core context, repositories, password hashing, and user context |
+| `CmsWebsiteBuilder.Infrastructure` | EF Core context, migrations, repositories, password hashing and user context |
+| `Frontend/src/Landing` | Landing, sign up and log in pages |
+| `Frontend/src/Portals/CMS` | The website builder (editor, canvas, templates, uploads, My Websites) |
+
+## Security notes
+
+- Passwords are hashed. Login tokens are signed with `CmsAuth__Key`.
+- Every media file, template and form submission list is limited to its owner.
+- Never commit passwords, signing keys, connection strings or publish profiles.
+- Uploaded files are public by link (`/uploads/...`), because published sites need them. Do not upload private files.
