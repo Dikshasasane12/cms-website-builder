@@ -176,6 +176,12 @@ useEffect(() => {
       return;
     }
 
+    if (event.pointerType === 'touch') {
+      selectComponent(component.id);
+      event.stopPropagation();
+      return;
+    }
+
     event.preventDefault();
     event.stopPropagation();
 

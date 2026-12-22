@@ -1,6 +1,11 @@
 import {
   DndContext,
   closestCenter,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
   type DragEndEvent,
 } from '@dnd-kit/core';
 
@@ -17,6 +22,11 @@ import type { DragEvent } from 'react';
 import { useBuilderStore, selectCurrentPageComponents, FOOTER_SECTION_ID } from '../../store/builder.store';
 
 function Editor() {
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }),
+    useSensor(KeyboardSensor)
+  );
   const allComponents = useBuilderStore(selectCurrentPageComponents);
   const components = allComponents.filter((c) => c.id !== FOOTER_SECTION_ID);
 
@@ -116,6 +126,7 @@ function Editor() {
         </div>
       ) : (
         <DndContext
+          sensors={sensors}
           collisionDetection={
             closestCenter
           }

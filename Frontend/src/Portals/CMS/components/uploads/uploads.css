@@ -597,6 +597,28 @@
     }
 }
 
+@media (max-width: 768px) and (pointer: coarse) {
+    .uploads-gallery {
+        scrollbar-width: auto;
+        scrollbar-color: auto;
+    }
+
+    .uploads-gallery::-webkit-scrollbar {
+        width: auto !important;
+        height: auto !important;
+    }
+
+    .uploads-gallery::-webkit-scrollbar-track {
+        background: initial !important;
+        box-shadow: none !important;
+    }
+
+    .uploads-gallery::-webkit-scrollbar-thumb {
+        background: initial !important;
+        border-radius: initial;
+    }
+}
+
 .uploads-error {
     padding: 8px 10px;
     border: 1px solid #fecaca;

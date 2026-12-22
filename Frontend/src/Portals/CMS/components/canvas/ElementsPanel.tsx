@@ -1,10 +1,9 @@
 import { useState, type DragEvent } from "react";
-//import { useBuilderStore, selectCurrentPageComponents } from "../../store/builder.store";
-import { useBuilderStore, selectCurrentPageComponents, FOOTER_SECTION_ID } from "../../store/builder.store";
 import {
   ELEMENTS, ELEMENT_CATEGORIES, ElementArt, getElementDefaults,
   type ElementCategory, type ElementDef,
 } from "../../utils/elementLibrary";
+import { addComponentToCanvas } from "../uploads/addToCanvas";
 
 // "Elements" drawer in the left palette (like Canva's Elements tab):
 // Shapes, Technology artwork and Maps. Drag one onto a section, or click it
@@ -12,7 +11,6 @@ import {
 function ElementsPanel() {
   const [category, setCategory] = useState<ElementCategory>("shapes");
   const [query, setQuery] = useState("");
-  const addComponentToSection = useBuilderStore((s) => s.addComponentToSection);
 
   const q = query.trim().toLowerCase();
   const items = ELEMENTS.filter((e) => (q ? e.label.toLowerCase().includes(q) : e.category === category));
@@ -26,18 +24,7 @@ function ElementsPanel() {
   // Click-to-add: the section that's selected (or that holds the selected
   // item), otherwise the last section on the page.
   const addByClick = (def: ElementDef) => {
-    const state = useBuilderStore.getState();
-    const sections = selectCurrentPageComponents(state);
-    const selId = state.selectedComponentId;
-    const target =
-      sections.find((s) => s.id === selId) ??
-      sections.find((s) => s.children?.some((c) => c.id === selId)) ??
-      sections.filter((s) => s.id !== FOOTER_SECTION_ID).pop();
-    if (!target) {
-      window.alert("Add a section to the page first, then add elements to it.");
-      return;
-    }
-    addComponentToSection(target.id, "Element", undefined, undefined, def.id);
+    addComponentToCanvas("Element", def.id);
   };
 
   return (

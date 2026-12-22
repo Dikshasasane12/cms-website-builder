@@ -24,7 +24,7 @@
 
 .PageNotFound {
   width: 100vw !important;
-  height: 100vh !important;
+  height: 100dvh !important;
   text-align: center !important;
   display: flex !important;
   flex-direction: column !important;
@@ -358,6 +358,42 @@ input[type="checkbox"]:checked {
 
 input[type="checkbox"]:checked:after {
   display: block;
+}
+
+@media (max-width: 768px) {
+  .PageNotFound {
+    height: 100dvh !important;
+  }
+}
+
+@media (max-width: 768px) and (pointer: coarse) {
+  button,
+  a.btn,
+  [role="button"] {
+    min-height: 44px;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  ::-webkit-scrollbar {
+    width: auto !important;
+    height: auto !important;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border-radius: initial;
+    background-color: initial;
+    background-image: none !important;
+  }
+
+  ::-webkit-scrollbar-track {
+    border-radius: initial;
+    box-shadow: none;
+  }
 }
 
 

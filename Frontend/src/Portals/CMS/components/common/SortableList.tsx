@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import {
-  DndContext, KeyboardSensor, PointerSensor, closestCenter,
+  DndContext, KeyboardSensor, MouseSensor, TouchSensor, closestCenter,
   useSensor, useSensors, type DragEndEvent, type Modifier,
 } from '@dnd-kit/core';
 import {
@@ -48,8 +48,8 @@ function SortableRow({ id, children }: RowProps) {
 
 function SortableList<T extends WithId>({ items, onReorder, renderItem }: Props<T>) {
   const sensors = useSensors(
-    // 4px of movement before a drag starts, so plain clicks never count as drags
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 

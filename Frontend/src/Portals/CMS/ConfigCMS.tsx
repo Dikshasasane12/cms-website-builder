@@ -5,6 +5,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import Palette from "./components/canvas/Palette";
 import Editor from "./components/canvas/Editor";
 import WebsitePreview from "./components/canvas/WebsitePreview";
+import DevicePreviewModal from "./components/canvas/DevicePreviewModal";
+import type { PreviewDevice } from "./components/canvas/DevicePreviewModal";
 import Navbar from "./components/navbar/Navbar";
 import Footer from "./components/footer/Footer";
 import PropertiesPanel from "./components/properties-panel/PropertiesPanel";
@@ -20,7 +22,7 @@ import CmsAuthBar from "./auth/CmsAuthBar";
 import { useCmsUser } from "./auth/useCmsUser";
 import Section from "./components/canvas/Section";
 import { FOOTER_SECTION_ID } from "./store/builder.store";
-import { DndContext } from "@dnd-kit/core";
+import { DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext } from "@dnd-kit/sortable";
 import { persistEmbeddedMedia } from "./components/uploads/persistMedia";
 
@@ -105,6 +107,8 @@ type Snapshot = {
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 2;
 const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(z * 100) / 100));
+const initialDevice = (): PreviewDevice =>
+    window.matchMedia("(max-width: 768px) and (pointer: coarse)").matches ? "mobile" : "desktop";
 
 // Ctrl+Z inside a text box should undo the typing, not the whole website.
 function isTextEditingTarget(target: EventTarget | null): boolean {
@@ -117,6 +121,11 @@ function isTextEditingTarget(target: EventTarget | null): boolean {
 
 function ConfigCMSInner() {
     const { loggedIn } = useCmsUser();
+    const dndSensors = useSensors(
+        useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+        useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }),
+        useSensor(KeyboardSensor)
+    );
 
     const [navbar, setNavbar] = useState<NavbarData>(() => {
         const saved = localStorage.getItem("navbarData");
@@ -138,7 +147,11 @@ function ConfigCMSInner() {
         return saved ? JSON.parse(saved) : false;
     });
 
-    const [device, setDevice] = useState<"desktop" | "tablet" | "mobile">("desktop");
+    const [device, setDevice] = useState<PreviewDevice>(initialDevice);
+    const [savedPreview, setSavedPreview] = useState<{ siteUrl: string | null; name: string; savedAt: number } | null>(null);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [siteSettingsOpen, setSiteSettingsOpen] = useState(false);
+    const [toast, setToast] = useState("");
 
     const [selectedElement, setSelectedElement] = useState<"navbar" | "footer" | null>(null);
     const [isPreview, setIsPreview] = useState(false);
@@ -163,8 +176,10 @@ function ConfigCMSInner() {
     // Side panels and canvas zoom
     const [leftPanelOpen, setLeftPanelOpen] = useState(true);
     const [rightPanelOpen, setRightPanelOpen] = useState(true);
-    const [zoom, setZoom] = useState(1);
+    const [zoom, setZoom] = useState(() => initialDevice() === "mobile" ? 0.26 : 1);
     const editorWrapperRef = useRef<HTMLDivElement>(null);
+    const mobileMenuRef = useRef<HTMLDivElement>(null);
+    const siteSettingsRef = useRef<HTMLDivElement>(null);
 
     const zoomBy = (delta: number) => setZoom((z) => clampZoom(z + delta));
 
@@ -184,6 +199,9 @@ function ConfigCMSInner() {
     const addPage = useBuilderStore((state) => state.addPage);
     const selectPage = useBuilderStore((state) => state.selectPage);
     const loadWebsite = useBuilderStore((state) => state.loadWebsite);
+    const deleteComponent = useBuilderStore((state) => state.deleteComponent);
+    const reorderSections = useBuilderStore((state) => state.reorderSections);
+    const updateComponentStyle = useBuilderStore((state) => state.updateComponentStyle);
 
     const renamePage = useBuilderStore((state) => state.renamePage);
     const deletePage = useBuilderStore((state) => state.deletePage);
@@ -273,6 +291,55 @@ function ConfigCMSInner() {
             setSelectedElement(null);
         }
     }, [selectedComponentId]);
+
+    useEffect(() => {
+        const isTouch = window.matchMedia("(max-width: 768px) and (pointer: coarse)").matches;
+        if (isTouch) setRightPanelOpen(Boolean(selectedComponentId || selectedElement));
+    }, [selectedComponentId, selectedElement]);
+
+    useEffect(() => {
+        if (initialDevice() !== "mobile") return;
+        const fit = () => window.requestAnimationFrame(fitZoom);
+        fit();
+        window.addEventListener("resize", fit);
+        return () => window.removeEventListener("resize", fit);
+    }, []);
+
+    useEffect(() => {
+        if (!mobileMenuOpen && !siteSettingsOpen) return;
+        const handlePointerDown = (event: PointerEvent) => {
+            const target = event.target;
+            if (target instanceof Node && mobileMenuRef.current && !mobileMenuRef.current.contains(target)) {
+                setMobileMenuOpen(false);
+            }
+            if (target instanceof Node && siteSettingsRef.current && !siteSettingsRef.current.contains(target)) {
+                setSiteSettingsOpen(false);
+            }
+        };
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") {
+                setMobileMenuOpen(false);
+                setSiteSettingsOpen(false);
+            }
+        };
+        document.addEventListener("pointerdown", handlePointerDown);
+        window.addEventListener("keydown", handleKeyDown);
+        return () => {
+            document.removeEventListener("pointerdown", handlePointerDown);
+            window.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [mobileMenuOpen, siteSettingsOpen]);
+
+    useEffect(() => {
+        const handleToast = (event: Event) => {
+            const message = (event as CustomEvent<string>).detail;
+            if (!message) return;
+            setToast(message);
+            window.setTimeout(() => setToast(""), 1800);
+        };
+        window.addEventListener("builder-toast", handleToast);
+        return () => window.removeEventListener("builder-toast", handleToast);
+    }, []);
 
     // `components` (Zustand) autosaves on every change via its `persist`
     // middleware. Navbar/footer previously only saved when the user clicked
@@ -547,6 +614,13 @@ function ConfigCMSInner() {
             setSavedWebsiteDomain(res.domain ?? null);
             setAddressEdited(true);
             localStorage.setItem("websiteId", res.id);
+            setSavedPreview({
+                siteUrl: res.domain
+                    ? `${window.location.origin}/s/${encodeURIComponent(res.domain)}`
+                    : null,
+                name: res.name,
+                savedAt: Date.now(),
+            });
         }
 
         function onFailed(err: unknown) {
@@ -619,8 +693,133 @@ function ConfigCMSInner() {
         }
     }
 
+    const activePage = pages.find((page) => page.id === currentPageId);
+    const selectedSection = activePage?.components.find(
+        (component) => component.id === selectedComponentId && component.id !== FOOTER_SECTION_ID
+    );
+    const selectedChild = activePage?.components
+        .flatMap((section) => section.children ?? [])
+        .find((component) => component.id === selectedComponentId);
+    const selectedCanvasItem = selectedSection ?? selectedChild;
+
+    function moveSelected(direction: -1 | 1) {
+        if (selectedSection) {
+            const index = activePage?.components.filter((component) => component.id !== FOOTER_SECTION_ID)
+                .findIndex((component) => component.id === selectedSection.id) ?? -1;
+            if (index >= 0) reorderSections(index, index + direction);
+        } else if (selectedChild) {
+            const y = Number(selectedChild.style.yPercent ?? 0);
+            updateComponentStyle(selectedChild.id, { yPercent: Math.max(0, y + direction * 5) });
+        }
+    }
+
+    const addressIsUnchangedLegacy = Boolean(
+        websiteId &&
+        savedWebsiteDomain &&
+        websiteDomain.toLowerCase() === savedWebsiteDomain.toLowerCase() &&
+        !isValidAddress(websiteDomain)
+    );
+    const showAddressError = addressEdited && Boolean(websiteDomain) &&
+        !isValidAddress(websiteDomain) && !addressIsUnchangedLegacy;
+    const showAddressHint = showAddressError || !websiteDomain || !addressEdited;
+
+    function renderSiteFields(suffix: string) {
+        return (
+            <>
+                <input
+                    type="text"
+                    className="website-name-input"
+                    placeholder="Website name"
+                    aria-label="Website name"
+                    maxLength={60}
+                    value={websiteName}
+                    onChange={(event) => setWebsiteName(event.target.value)}
+                />
+                <div className="website-address-field">
+                    <label htmlFor={`website-address-${suffix}`}>Address</label>
+                    <div className="website-address-input">
+                        <span>{window.location.origin}/s/</span>
+                        <input
+                            id={`website-address-${suffix}`}
+                            type="text"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            maxLength={40}
+                            value={websiteDomain}
+                            aria-invalid={showAddressError}
+                            aria-describedby={showAddressHint ? `website-address-error-${suffix}` : undefined}
+                            onChange={(event) => {
+                                setAddressEdited(true);
+                                setWebsiteDomain(event.target.value.toLowerCase());
+                            }}
+                        />
+                    </div>
+                    {showAddressHint && (
+                        <span
+                            id={`website-address-error-${suffix}`}
+                            className={`website-address-error${showAddressError ? " is-invalid" : ""}`}
+                            role="status"
+                        >
+                            Use 3–40 lowercase letters, numbers, or single hyphens; start and end with a letter or number. Reserved addresses are unavailable.
+                        </span>
+                    )}
+                    {suffix === "mobile" && websiteId && savedWebsiteDomain && (
+                        <a
+                            className="site-settings-live-link"
+                            href={`${window.location.origin}/s/${encodeURIComponent(savedWebsiteDomain)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            View live site
+                        </a>
+                    )}
+                </div>
+            </>
+        );
+    }
+
+    const closeSavedPreview = useCallback(() => setSavedPreview(null), []);
+
     return (
         <div className="builder">
+            {!isPreview ? (
+                <div className="builder-mobile-toolbar">
+                    <strong>WEBSITE BUILDER</strong>
+                    <button className="btn btn-primary" type="button" onClick={handleSave}>Save</button>
+                    <div className="mobile-more-wrap" ref={mobileMenuRef}>
+                        <button
+                            type="button"
+                            className="mobile-more-button"
+                            aria-label="More builder options"
+                            aria-expanded={mobileMenuOpen}
+                            onClick={() => setMobileMenuOpen((open) => !open)}
+                        >
+                            ⋮
+                        </button>
+                        {mobileMenuOpen && (
+                            <div className="mobile-more-menu" role="menu" aria-label="Builder options">
+                                <button type="button" role="menuitem" disabled={!canUndo} onClick={() => { undo(); setMobileMenuOpen(false); }}>Undo</button>
+                                <button type="button" role="menuitem" disabled={!canRedo} onClick={() => { redo(); setMobileMenuOpen(false); }}>Redo</button>
+                                <button type="button" role="menuitem" onClick={() => { handleClearAll(); setMobileMenuOpen(false); }}>Clear All</button>
+                                <button type="button" role="menuitem" onClick={() => { setIsPreview(true); setMobileMenuOpen(false); }}>Preview</button>
+                                <Link role="menuitem" to="/cms/sites" onClick={() => setMobileMenuOpen(false)}>My Websites</Link>
+                                <button type="button" role="menuitem" onClick={() => { setMobileMenuOpen(false); setSiteSettingsOpen(true); }}>Site settings</button>
+                                <div className="mobile-more-user"><CmsAuthBar /></div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            ) : (
+                <div className="builder-mobile-preview-toolbar">
+                    <button type="button" className="btn btn-secondary" onClick={() => setIsPreview(false)}>Back to Editor</button>
+                    <div className="device-switcher">
+                        <button className={device === "desktop" ? "active" : ""} onClick={() => setDevice("desktop")}>Desktop</button>
+                        <button className={device === "tablet" ? "active" : ""} onClick={() => setDevice("tablet")}>Tablet</button>
+                        <button className={device === "mobile" ? "active" : ""} onClick={() => setDevice("mobile")}>Mobile</button>
+                    </div>
+                </div>
+            )}
+
             <header className={`builder-header${isPreview ? " builder-header-preview" : ""}`}>
                 <strong>WEBSITE BUILDER</strong>
 
@@ -633,50 +832,7 @@ function ConfigCMSInner() {
                 )}
 
                 <div className="header-actions">
-                    {!isPreview && (
-                        <input
-                            type="text"
-                            className="website-name-input"
-                            placeholder="Website name"
-                            maxLength={60}
-                            value={websiteName}
-                            onChange={(event) => setWebsiteName(event.target.value)}
-                        />
-                    )}
-
-                    {!isPreview && (
-                        <div className="website-address-field">
-                            <label htmlFor="website-address">Address</label>
-                            <div className="website-address-input">
-                                <span>{window.location.origin}/s/</span>
-                                <input
-                                    id="website-address"
-                                    type="text"
-                                    autoCapitalize="none"
-                                    autoCorrect="off"
-                                    maxLength={40}
-                                    value={websiteDomain}
-                                    aria-invalid={!isValidAddress(websiteDomain) && !(
-                                        savedWebsiteDomain &&
-                                        websiteDomain.toLowerCase() === savedWebsiteDomain.toLowerCase()
-                                    )}
-                                    aria-describedby="website-address-error"
-                                    onChange={(event) => {
-                                        setAddressEdited(true);
-                                        setWebsiteDomain(event.target.value.toLowerCase());
-                                    }}
-                                />
-                            </div>
-                            {!isValidAddress(websiteDomain) && !(
-                                savedWebsiteDomain &&
-                                websiteDomain.toLowerCase() === savedWebsiteDomain.toLowerCase()
-                            ) && (
-                                <span id="website-address-error" className="website-address-error" role="status">
-                                    Use 3–40 lowercase letters, numbers, or single hyphens; start and end with a letter or number. Reserved addresses are unavailable.
-                                </span>
-                            )}
-                        </div>
-                    )}
+                    {!isPreview && <div className="desktop-site-fields">{renderSiteFields("desktop")}</div>}
 
                     {!isPreview && (
                         <Link to="/cms/sites" className="btn btn-secondary">My Websites</Link>
@@ -723,6 +879,21 @@ function ConfigCMSInner() {
                 </div>
             </header>
 
+            {siteSettingsOpen && (
+                <div className="mobile-sheet-backdrop" onMouseDown={(event) => {
+                    if (event.target === event.currentTarget) setSiteSettingsOpen(false);
+                }}>
+                    <section className="mobile-site-settings-sheet" ref={siteSettingsRef} role="dialog" aria-modal="true" aria-labelledby="mobile-site-settings-title">
+                        <div className="mobile-sheet-heading">
+                            <h2 id="mobile-site-settings-title">Site settings</h2>
+                            <button type="button" className="panel-x" aria-label="Close site settings" onClick={() => setSiteSettingsOpen(false)}>×</button>
+                        </div>
+                        {renderSiteFields("mobile")}
+                        <button type="button" className="btn btn-primary" onClick={() => setSiteSettingsOpen(false)}>Done</button>
+                    </section>
+                </div>
+            )}
+
             {isPreview ? (
                 <div className="preview-wrapper">
                     <div className={`page-frame device-${device}`}>
@@ -754,8 +925,20 @@ function ConfigCMSInner() {
                             isFooterAdded={isFooterAdded}
                             panelOpen={leftPanelOpen}
                             onPanelOpenChange={setLeftPanelOpen}
+                            pagesContent={
+                                <PagesPanel
+                                    pages={pages}
+                                    currentPageId={currentPageId}
+                                    onAddPage={addPage}
+                                    onSelectPage={selectPage}
+                                    onRenamePage={renamePage}
+                                    onDeletePage={handleDeletePage}
+                                    onReorderPages={reorderPages}
+                                />
+                            }
                         />
-                        <PagesPanel
+                        <div className="desktop-pages-panel">
+                            <PagesPanel
                             pages={pages}
                             currentPageId={currentPageId}
                             onAddPage={addPage}
@@ -764,6 +947,7 @@ function ConfigCMSInner() {
                             onDeletePage={handleDeletePage}
                             onReorderPages={reorderPages}
                         />
+                        </div>
                     </aside>
 
                     <main className="editor-area">
@@ -832,7 +1016,7 @@ function ConfigCMSInner() {
                                         isPreviewMode={false}
                                         onUpdateItemPosition={updateFooterItemPosition}
                                         dropArea={
-                                            <DndContext>
+                                            <DndContext sensors={dndSensors}>
                                                 <SortableContext items={[FOOTER_SECTION_ID]}>
                                                     <Section section={footerSection} />
                                                 </SortableContext>
@@ -861,7 +1045,13 @@ function ConfigCMSInner() {
                                     <button
                                         type="button"
                                         className="panel-x"
-                                        onClick={() => setRightPanelOpen(false)}
+                                        onClick={() => {
+                                            setRightPanelOpen(false);
+                                            if (window.matchMedia("(max-width: 768px) and (pointer: coarse)").matches) {
+                                                selectComponent(null);
+                                                setSelectedElement(null);
+                                            }
+                                        }}
                                         aria-label="Close properties panel"
                                         title="Close panel"
                                     >
@@ -900,7 +1090,42 @@ function ConfigCMSInner() {
                             </button>
                         )}
                     </aside>
+
+                    {selectedCanvasItem && (
+                        <div className="touch-selection-actions" aria-label="Selected element actions">
+                            <button type="button" onClick={() => moveSelected(-1)}>Move up</button>
+                            <button type="button" onClick={() => moveSelected(1)}>Move down</button>
+                            <button type="button" className="touch-delete-action" onClick={() => deleteComponent(selectedCanvasItem.id)}>Delete</button>
+                        </div>
+                    )}
                 </div>
+            )}
+            {toast && <div className="builder-toast" role="status">{toast}</div>}
+            {savedPreview && (
+                <DevicePreviewModal
+                    siteName={savedPreview.name}
+                    siteUrl={savedPreview.siteUrl}
+                    savedAt={savedPreview.savedAt}
+                    onClose={closeSavedPreview}
+                    preview={(previewDevice) => (
+                        <div className={`page-frame device-${previewDevice}`}>
+                            {isNavbarAdded && (
+                                <Navbar
+                                    data={navbar}
+                                    isSelected={false}
+                                    onSelect={() => { }}
+                                    isPreviewMode
+                                    onNavigate={handleNavigate}
+                                    currentPageId={currentPageId}
+                                />
+                            )}
+                            <WebsitePreview websiteId={websiteId} />
+                            {isFooterAdded && (
+                                <Footer data={footer} isSelected={false} onSelect={() => { }} isPreviewMode onNavigate={handleNavigate} />
+                            )}
+                        </div>
+                    )}
+                />
             )}
         </div>
     );

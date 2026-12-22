@@ -1,5 +1,5 @@
 {/*
-import { useState, type DragEvent, type ComponentType } from "react";
+import { useState, type DragEvent, type ComponentType, type ReactNode } from "react";
 import "./Canvas.css";
 import SectionThemeGallery from "../theme/SectionThemeGallery";
 import SectionTemplateGallery from "../theme/SectionTemplateGallery";
@@ -188,7 +188,7 @@ function Palette({ isNavbarAdded, isFooterAdded }: PaletteProps) {
 
 export default Palette;
 */}
-import { useState, type DragEvent, type ComponentType } from "react";
+import { useState, type DragEvent, type ComponentType, type ReactNode } from "react";
 import "./Canvas.css";
 import SectionThemeGallery from "../theme/SectionThemeGallery";
 import SectionTemplateGallery from "../theme/SectionTemplateGallery";
@@ -201,6 +201,7 @@ import {
   VideoIcon, AudioIcon, FaqIcon, CounterIcon, ThemesIcon,
 } from "./paletteIcons";
 import UploadsPanel from "../uploads/UploadsPanel";
+import { addComponentToCanvas } from "../uploads/addToCanvas";
 type PaletteProps = {
   isNavbarAdded: boolean;
   isFooterAdded: boolean;
@@ -208,6 +209,7 @@ type PaletteProps = {
   // page layout can give the canvas the freed space.
   panelOpen: boolean;
   onPanelOpenChange: (open: boolean) => void;
+  pagesContent: ReactNode;
 };
 
 type IconType = ComponentType<{ className?: string }>;
@@ -264,8 +266,10 @@ const CATEGORIES: { id: CategoryId; label: string; Icon: IconType }[] = [
   { id: "uploads", label: "Uploads", Icon: ImageIcon },
 ];
 
-function Palette({ isNavbarAdded, isFooterAdded, panelOpen, onPanelOpenChange }: PaletteProps) {
+function Palette({ isNavbarAdded, isFooterAdded, panelOpen, onPanelOpenChange, pagesContent }: PaletteProps) {
   const [active, setActive] = useState<CategoryId>("basic");
+  const isTouch = typeof window !== "undefined" &&
+    (window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0);
 
   const groupAction = useBuilderStore(selectGroupAction);
   const groupSelected = useBuilderStore((state) => state.groupSelected);
@@ -296,8 +300,22 @@ function Palette({ isNavbarAdded, isFooterAdded, panelOpen, onPanelOpenChange }:
       <div
         key={type}
         className="palette-item"
-        draggable
+        role={isTouch ? "button" : undefined}
+        tabIndex={isTouch ? 0 : undefined}
+        draggable={!isTouch}
         onDragStart={(event) => startComponentDrag(event, type)}
+        onClick={() => {
+          if (!isTouch) return;
+          addComponentToCanvas(type);
+          onPanelOpenChange(false);
+        }}
+        onKeyDown={(event) => {
+          if (isTouch && (event.key === "Enter" || event.key === " ")) {
+            event.preventDefault();
+            addComponentToCanvas(type);
+            onPanelOpenChange(false);
+          }
+        }}
       >
         <span className={`palette-icon-badge palette-icon-badge-${badge}`}>
           <Icon className="palette-icon" />
@@ -310,8 +328,9 @@ function Palette({ isNavbarAdded, isFooterAdded, panelOpen, onPanelOpenChange }:
 
   return (
     <div className="palette palette-b">
+      {panelOpen && <button type="button" className="palette-sheet-backdrop" aria-label="Close palette panel" onClick={() => onPanelOpenChange(false)} />}
       <div className="palette-rail-wrap">
-        <nav className="palette-rail">
+        <nav className="palette-rail" aria-label="Builder tools">
           {CATEGORIES.map(({ id, label, Icon }) => (
             <button
               key={id}
@@ -342,6 +361,7 @@ function Palette({ isNavbarAdded, isFooterAdded, panelOpen, onPanelOpenChange }:
 
             {active === "page" && (
               <>
+                <div className="palette-page-manager">{pagesContent}</div>
                 <div
                   className={`palette-item ${isNavbarAdded ? "palette-item-disabled" : ""}`}
                   draggable={!isNavbarAdded}

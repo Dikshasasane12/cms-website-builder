@@ -976,6 +976,202 @@
   }
 }
 
+@media (max-width: 768px) {
+  .palette {
+    position: fixed;
+    z-index: 1200;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    padding: 0;
+    pointer-events: none;
+  }
+
+  .palette-rail-wrap {
+    display: contents;
+  }
+
+  .palette-rail {
+    position: fixed;
+    z-index: 1202;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: calc(60px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 2px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+    border: 0;
+    border-top: 1px solid #d1d5db;
+    border-radius: 0;
+    background: #fff;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    pointer-events: auto;
+  }
+
+  .rail-btn {
+    flex: 0 0 68px;
+    min-width: 64px;
+    min-height: 48px;
+    gap: 2px;
+    padding: 3px 4px;
+    font-size: 9px;
+  }
+
+  .rail-btn .palette-icon {
+    width: 19px;
+    height: 19px;
+  }
+
+  .palette-sheet-backdrop {
+    position: fixed;
+    z-index: 1198;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: rgba(15, 23, 42, .38);
+    pointer-events: auto;
+  }
+
+  .palette-flyout {
+    position: fixed;
+    z-index: 1200;
+    right: 0;
+    bottom: calc(60px + env(safe-area-inset-bottom));
+    left: 0;
+    width: 100%;
+    max-height: 60dvh;
+    overflow: auto;
+    padding: 14px 14px calc(16px + env(safe-area-inset-bottom));
+    border: 1px solid #d1d5db;
+    border-bottom: 0;
+    border-radius: 16px 16px 0 0;
+    background: #fff;
+    box-shadow: 0 -12px 30px rgba(15, 23, 42, .14);
+    pointer-events: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .palette-flyout-head {
+    position: sticky;
+    top: -14px;
+    z-index: 4;
+    min-height: 44px;
+    margin: -14px -14px 10px;
+    padding: 8px 14px;
+    background: #fff;
+  }
+
+  .palette-flyout-head .panel-x {
+    width: 40px;
+    height: 40px;
+  }
+
+  .palette-flyout .palette-item,
+  .element-tile {
+    min-height: 44px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .palette-item strong {
+    font-size: 14px;
+  }
+
+  .palette-page-manager {
+    display: block;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .palette-page-manager .pages-panel {
+    padding: 0;
+  }
+
+  .palette-page-manager .pages-panel h4 {
+    margin-top: 0;
+  }
+
+  .palette-page-manager .pages-list {
+    max-height: 180px;
+    overflow: auto;
+  }
+
+  .palette-page-manager .add-page-row {
+    align-items: stretch;
+  }
+
+  .palette-page-manager .add-page-row input,
+  .palette-page-manager .add-page-row button {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .palette-group-btn,
+  .palette-group-hint {
+    display: none;
+  }
+
+  .section-drag-handle {
+    width: 44px;
+    height: 44px;
+    touch-action: none;
+  }
+
+  .editor-title-row {
+    gap: 5px;
+  }
+
+  .zoom-bar {
+    gap: 3px;
+  }
+
+  .zoom-bar button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .public-site .page-frame {
+    overflow-x: clip;
+  }
+
+  .public-site .preview-section,
+  .public-site .component-content {
+    max-width: 100%;
+  }
+
+  .public-site table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+  }
+
+  .device-mobile .footer-link-columns,
+  .device-mobile .footer-bottom-links {
+    max-width: 100%;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 768px) and (pointer: coarse) {
+  .resize-handle {
+    display: none;
+  }
+}
+
 /* While the side panel is closed the left column is narrow, so tighten what sits under the rail. */
 .left-closed .palette-group-hint {
   display: none;
