@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, WandSparkles } from "lucide-react";
 import { clearEditorSession } from "../Portals/CMS/utils/editorSession";
 import { loginUser, registerUser } from "../Portals/CMS/auth/cmsAuthApi";
@@ -17,6 +17,7 @@ function safeReturnUrl(value: string | null): string | null {
 }
 
 function getNotice(value: string | null): string {
+    if (value === "registered") return "Account created. Please log in.";
     if (value === "logged-out") return "You have been logged out.";
     if (value === "session-expired") return "Your session expired. Please log in again.";
     return "";
@@ -35,13 +36,27 @@ function getValidationErrors(mode: AuthPageProps["mode"], name: string, email: s
 }
 
 export default function AuthPage({ mode }: AuthPageProps) {
+    const location = useLocation();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const { loggedIn } = useCmsUser();
     const setSession = useCmsAuthStore((state) => state.setSession);
+    const logout = useCmsAuthStore((state) => state.logout);
     const isSignup = mode === "signup";
     const [name, setName] = useState("");
-    const [email, setEmail] = useState("");
+    const [email, setEmail] = useState(() => {
+        const state: unknown = location.state;
+        if (
+            mode === "login" &&
+            typeof state === "object" &&
+            state !== null &&
+            "registeredEmail" in state &&
+            typeof state.registeredEmail === "string"
+        ) {
+            return state.registeredEmail;
+        }
+        return "";
+    });
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
@@ -63,10 +78,13 @@ export default function AuthPage({ mode }: AuthPageProps) {
         setBusy(true);
         try {
             if (isSignup) {
-                const session = await registerUser(name.trim(), email.trim(), password);
-                setSession(session.token, session.user);
-                clearEditorSession();
-                navigate(returnUrl ?? "/cms?new=1", { replace: true });
+                await registerUser(name.trim(), email.trim(), password);
+                logout();
+                const params = new URLSearchParams({ notice: "registered" });
+                if (returnUrl) params.set("returnUrl", returnUrl);
+                navigate(`/login?${params.toString()}`, {
+                    state: { registeredEmail: email.trim() },
+                });
                 return;
             }
 
