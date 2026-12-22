@@ -466,3 +466,95 @@
     padding: 0 20px;
     font-size: 14px;
 }
+
+@media (max-width: 768px) and (pointer: coarse) {
+    .stg-mobile-view {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .stg-mobile-head {
+        position: sticky;
+        top: 0;
+        z-index: 4;
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 48px;
+        margin: -14px -14px 8px;
+        padding: 4px 10px;
+        background: #fff;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .stg-mobile-head h4 {
+        margin: 0;
+        font-size: 15px;
+    }
+
+    .stg-mobile-head button {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0 8px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: #374151;
+        font-size: 14px;
+    }
+
+    .stg-mobile-head .stg-x {
+        font-size: 22px;
+    }
+
+    .stg-mobile-view .stg-search {
+        flex: none;
+        margin: 4px 0 8px;
+    }
+
+    .stg-mobile-view .stg-search input,
+    .stg-mobile-view .stg-save input {
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    .stg-mobile-view .stg-chips {
+        flex: none;
+        gap: 6px;
+        padding: 0 0 8px;
+    }
+
+    .stg-mobile-view .stg-chip {
+        min-height: 44px;
+        padding: 0 10px;
+    }
+
+    .stg-mobile-view .stg-body {
+        min-height: 0;
+        padding: 4px 0 12px;
+    }
+
+    .stg-mobile-view .stg-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .stg-mobile-view .stg-card {
+        min-width: 0;
+        touch-action: manipulation;
+    }
+
+    .stg-mobile-view .stg-modal-back {
+        z-index: 1300;
+    }
+
+    .stg-backdrop,
+    .stg-drawer {
+        display: none;
+    }
+}

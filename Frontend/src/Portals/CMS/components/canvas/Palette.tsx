@@ -1,5 +1,5 @@
 {/*
-import { useState, type DragEvent, type ComponentType, type ReactNode } from "react";
+import { useEffect, useRef, useState, type DragEvent, type ComponentType, type ReactNode } from "react";
 import "./Canvas.css";
 import SectionThemeGallery from "../theme/SectionThemeGallery";
 import SectionTemplateGallery from "../theme/SectionTemplateGallery";
@@ -188,7 +188,7 @@ function Palette({ isNavbarAdded, isFooterAdded }: PaletteProps) {
 
 export default Palette;
 */}
-import { useState, type DragEvent, type ComponentType, type ReactNode } from "react";
+import { useEffect, useRef, useState, type DragEvent, type ComponentType, type ReactNode } from "react";
 import "./Canvas.css";
 import SectionThemeGallery from "../theme/SectionThemeGallery";
 import SectionTemplateGallery from "../theme/SectionTemplateGallery";
@@ -254,6 +254,7 @@ const FORMS: Item[] = [
 ];
 
 type CategoryId = "page" | "layouts" | "basic" | "media" | "content" | "forms" | "elements" | "uploads";
+type LayoutView = "themes" | "templates" | null;
 
 const CATEGORIES: { id: CategoryId; label: string; Icon: IconType }[] = [
   { id: "page", label: "Page", Icon: NavbarIcon },
@@ -268,12 +269,45 @@ const CATEGORIES: { id: CategoryId; label: string; Icon: IconType }[] = [
 
 function Palette({ isNavbarAdded, isFooterAdded, panelOpen, onPanelOpenChange, pagesContent }: PaletteProps) {
   const [active, setActive] = useState<CategoryId>("basic");
+  const [layoutView, setLayoutView] = useState<LayoutView>(null);
+  const railRef = useRef<HTMLElement>(null);
+  const flyoutRef = useRef<HTMLDivElement>(null);
   const isTouch = typeof window !== "undefined" &&
     (window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0);
+  const isMobileSheet = typeof window !== "undefined" &&
+    window.matchMedia("(max-width: 768px) and (pointer: coarse)").matches;
 
   const groupAction = useBuilderStore(selectGroupAction);
   const groupSelected = useBuilderStore((state) => state.groupSelected);
   const ungroupSelected = useBuilderStore((state) => state.ungroupSelected);
+
+  useEffect(() => {
+    if (!panelOpen || active !== "layouts") setLayoutView(null);
+  }, [active, panelOpen]);
+
+  useEffect(() => {
+    if (!panelOpen || !isMobileSheet) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setLayoutView(null);
+        onPanelOpenChange(false);
+      }
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [isMobileSheet, onPanelOpenChange, panelOpen]);
+
+  useEffect(() => {
+    if (!panelOpen || !isMobileSheet) return;
+    const closeOnOutsideTap = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (railRef.current?.contains(target) || flyoutRef.current?.contains(target)) return;
+      onPanelOpenChange(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsideTap, true);
+    return () => document.removeEventListener("pointerdown", closeOnOutsideTap, true);
+  }, [isMobileSheet, onPanelOpenChange, panelOpen]);
 
   const startOuterDrag = (event: DragEvent<HTMLDivElement>, type: "Navbar" | "Footer") => {
     event.dataTransfer.setData("website-outer-type", type);
@@ -288,10 +322,12 @@ function Palette({ isNavbarAdded, isFooterAdded, panelOpen, onPanelOpenChange, p
   // A rail button opens its category. Pressing the one that is already open closes the panel.
   const selectCategory = (id: CategoryId) => {
     if (panelOpen && active === id) {
+      setLayoutView(null);
       onPanelOpenChange(false);
       return;
     }
     setActive(id);
+    setLayoutView(null);
     onPanelOpenChange(true);
   };
 
@@ -328,9 +364,8 @@ function Palette({ isNavbarAdded, isFooterAdded, panelOpen, onPanelOpenChange, p
 
   return (
     <div className="palette palette-b">
-      {panelOpen && <button type="button" className="palette-sheet-backdrop" aria-label="Close palette panel" onClick={() => onPanelOpenChange(false)} />}
       <div className="palette-rail-wrap">
-        <nav className="palette-rail" aria-label="Builder tools">
+        <nav className="palette-rail" aria-label="Builder tools" ref={railRef}>
           {CATEGORIES.map(({ id, label, Icon }) => (
             <button
               key={id}
@@ -345,19 +380,21 @@ function Palette({ isNavbarAdded, isFooterAdded, panelOpen, onPanelOpenChange, p
         </nav>
 
         {panelOpen && (
-          <div className="palette-flyout">
-            <div className="palette-flyout-head">
-              <h4>{activeLabel}</h4>
-              <button
-                type="button"
-                className="panel-x"
-                onClick={() => onPanelOpenChange(false)}
-                aria-label="Close panel"
-                title="Close panel"
-              >
-                ×
-              </button>
-            </div>
+          <div className="palette-flyout" ref={flyoutRef}>
+            {!(isMobileSheet && active === "layouts" && layoutView) && (
+              <div className="palette-flyout-head">
+                <h4>{activeLabel}</h4>
+                <button
+                  type="button"
+                  className="panel-x"
+                  onClick={() => onPanelOpenChange(false)}
+                  aria-label="Close panel"
+                  title="Close panel"
+                >
+                  ×
+                </button>
+              </div>
+            )}
 
             {active === "page" && (
               <>
@@ -389,10 +426,39 @@ function Palette({ isNavbarAdded, isFooterAdded, panelOpen, onPanelOpenChange, p
             )}
 
             {active === "layouts" && (
-              <>
-                <SectionThemeGallery />
-                <SectionTemplateGallery />
-              </>
+              isMobileSheet ? (
+                layoutView === "themes" ? (
+                  <SectionThemeGallery
+                    mobileSheet
+                    mobileView
+                    onBack={() => setLayoutView(null)}
+                    onClose={() => {
+                      setLayoutView(null);
+                      onPanelOpenChange(false);
+                    }}
+                  />
+                ) : layoutView === "templates" ? (
+                  <SectionTemplateGallery
+                    mobileSheet
+                    mobileView
+                    onBack={() => setLayoutView(null)}
+                    onClose={() => {
+                      setLayoutView(null);
+                      onPanelOpenChange(false);
+                    }}
+                  />
+                ) : (
+                  <>
+                    <SectionThemeGallery mobileSheet onOpenMobile={() => setLayoutView("themes")} />
+                    <SectionTemplateGallery mobileSheet onOpenMobile={() => setLayoutView("templates")} />
+                  </>
+                )
+              ) : (
+                <>
+                  <SectionThemeGallery />
+                  <SectionTemplateGallery />
+                </>
+              )
             )}
 
             {active === "basic" && renderItems(BASIC)}

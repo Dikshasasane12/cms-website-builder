@@ -14,6 +14,13 @@ import type { WebsiteComponent } from "../../types/website.types";
 import "./SectionTemplateGallery.css";
 
 type Filter = "all" | "ready" | "mine";
+type Props = {
+    mobileSheet?: boolean;
+    mobileView?: boolean;
+    onOpenMobile?: () => void;
+    onBack?: () => void;
+    onClose?: () => void;
+};
 
 const MAX_CHARS = 2_000_000;
 
@@ -115,7 +122,7 @@ function sectionToSpec(section: WebsiteComponent): TemplateSpec {
     };
 }
 
-function SectionTemplateGallery() {
+function SectionTemplateGallery({ mobileSheet = false, mobileView = false, onOpenMobile, onBack, onClose }: Props) {
     const { loggedIn } = useCmsUser();
 
     const [isOpen, setIsOpen] = useState(false);
@@ -151,9 +158,12 @@ function SectionTemplateGallery() {
         }
     };
 
+    const galleryOpen = mobileView || isOpen;
+
     useEffect(() => {
-        if (!isOpen) return;
+        if (!galleryOpen) return;
         if (loggedIn) load();
+        if (mobileView) return;
         const onKey = (e: KeyboardEvent) => {
             if (e.key !== "Escape") return;
             if (preview) setPreview(null);
@@ -162,7 +172,7 @@ function SectionTemplateGallery() {
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isOpen, preview, loggedIn]);
+    }, [galleryOpen, mobileView, preview, loggedIn]);
 
     const match = (t: SavedTemplate) => t.name.toLowerCase().includes(query.trim().toLowerCase());
     const ready = useMemo(() => DEFAULT_TEMPLATES.filter(match), [query]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -174,7 +184,8 @@ function SectionTemplateGallery() {
     const use = (t: SavedTemplate) => {
         addSectionFromSpec(t.data);
         setPreview(null);
-        setIsOpen(false);
+        if (mobileView) onClose?.();
+        else setIsOpen(false);
     };
 
     const save = async () => {
@@ -236,17 +247,132 @@ function SectionTemplateGallery() {
         </div>
     );
 
-    return (
-        <>
-            <div className="palette-item sth-trigger" onClick={() => setIsOpen((o) => !o)}>
-                <span className="palette-icon-badge palette-icon-badge-templates">
-                    <TemplatesIcon className="palette-icon" />
-                </span>
-                <strong>Templates</strong>
-                <span>{isOpen ? "Hide" : "Open"}</span>
+    const searchField = (
+        <div className="stg-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-3.5-3.5" />
+            </svg>
+            <input
+                type="text"
+                placeholder="Search templates"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+            />
+        </div>
+    );
+
+    const chips = (
+        <div className="stg-chips">
+            {([["all", "All"], ["ready", "Ready-made"], ["mine", "My templates"]] as const).map(([key, label]) => (
+                <button
+                    key={key}
+                    type="button"
+                    className={`stg-chip ${filter === key ? "is-on" : ""}`}
+                    onClick={() => setFilter(key)}
+                >
+                    {label}
+                </button>
+            ))}
+        </div>
+    );
+
+    const galleryBody = (
+        <div className="stg-body">
+            <div className="stg-save">
+                <strong>Save your section as a template</strong>
+                {!loggedIn ? (
+                    <p className="stg-hint" style={{ margin: 0 }}>
+                        Log in to save your own templates.
+                    </p>
+                ) : selectedSection ? (
+                    <div className="stg-save-row">
+                        <input
+                            type="text"
+                            placeholder="Template name"
+                            value={name}
+                            maxLength={150}
+                            onChange={(e) => setName(e.target.value)}
+                            onKeyDown={(e) => e.key === "Enter" && save()}
+                        />
+                        <button type="button" className="stg-btn" disabled={busy || !name.trim()} onClick={save}>
+                            {busy ? "Saving..." : "Save"}
+                        </button>
+                    </div>
+                ) : (
+                    <p className="stg-hint" style={{ margin: 0 }}>
+                        Click a section on the canvas first, then name and save it here.
+                    </p>
+                )}
             </div>
 
-            {isOpen && (
+            {error && <p className="stg-error" style={{ marginTop: 10 }}>{error}</p>}
+            {ok && <p className="stg-ok" style={{ marginTop: 10 }}>{ok}</p>}
+
+            {showReady && (
+                <>
+                    <div className="stg-title">Ready-made</div>
+                    {ready.length === 0 ? (
+                        <div className="stg-empty">No ready-made templates match your search.</div>
+                    ) : (
+                        <div className="stg-grid">{ready.map((t) => card(t, false))}</div>
+                    )}
+                </>
+            )}
+
+            {showMine && (
+                <>
+                    <div className="stg-title">My templates</div>
+                    {!loggedIn ? (
+                        <div className="stg-empty">Log in to see your saved templates.</div>
+                    ) : (
+                        <>
+                            {loading && <p className="stg-hint">Loading...</p>}
+                            {!loading && saved.length === 0 ? (
+                                <div className="stg-empty">
+                                    {mine.length === 0
+                                        ? "Templates you save will appear here."
+                                        : "No saved templates match your search."}
+                                </div>
+                            ) : (
+                                <div className="stg-grid">{saved.map((t) => card(t, true))}</div>
+                            )}
+                        </>
+                    )}
+                </>
+            )}
+        </div>
+    );
+
+    return (
+        <>
+            {!mobileView && (
+                <div
+                    className="palette-item sth-trigger"
+                    onClick={() => mobileSheet ? onOpenMobile?.() : setIsOpen((o) => !o)}
+                >
+                    <span className="palette-icon-badge palette-icon-badge-templates">
+                        <TemplatesIcon className="palette-icon" />
+                    </span>
+                    <strong>Templates</strong>
+                    <span>{isOpen ? "Hide" : "Open"}</span>
+                </div>
+            )}
+
+            {mobileSheet && mobileView && (
+                <div className="stg-mobile-view" role="dialog" aria-label="Templates">
+                    <div className="stg-mobile-head">
+                        <button type="button" onClick={onBack}>Back</button>
+                        <h4>Templates</h4>
+                        <button type="button" className="stg-x" onClick={onClose} aria-label="Close Templates">×</button>
+                    </div>
+                    {searchField}
+                    {chips}
+                    {galleryBody}
+                </div>
+            )}
+
+            {!mobileSheet && isOpen && (
                 <>
                     <div className="stg-backdrop" onClick={() => setIsOpen(false)} />
 
@@ -256,96 +382,9 @@ function SectionTemplateGallery() {
                             <button type="button" className="stg-x" onClick={() => setIsOpen(false)} aria-label="Close">×</button>
                         </div>
 
-                        <div className="stg-search">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                                <circle cx="11" cy="11" r="7" />
-                                <path d="M20 20l-3.5-3.5" />
-                            </svg>
-                            <input
-                                type="text"
-                                placeholder="Search templates"
-                                value={query}
-                                onChange={(e) => setQuery(e.target.value)}
-                            />
-                        </div>
-
-                        <div className="stg-chips">
-                            {([["all", "All"], ["ready", "Ready-made"], ["mine", "My templates"]] as const).map(([key, label]) => (
-                                <button
-                                    key={key}
-                                    type="button"
-                                    className={`stg-chip ${filter === key ? "is-on" : ""}`}
-                                    onClick={() => setFilter(key)}
-                                >
-                                    {label}
-                                </button>
-                            ))}
-                        </div>
-
-                        <div className="stg-body">
-                            <div className="stg-save">
-                                <strong>Save your section as a template</strong>
-                                {!loggedIn ? (
-                                    <p className="stg-hint" style={{ margin: 0 }}>
-                                        Log in to save your own templates.
-                                    </p>
-                                ) : selectedSection ? (
-                                    <div className="stg-save-row">
-                                        <input
-                                            type="text"
-                                            placeholder="Template name"
-                                            value={name}
-                                            maxLength={150}
-                                            onChange={(e) => setName(e.target.value)}
-                                            onKeyDown={(e) => e.key === "Enter" && save()}
-                                        />
-                                        <button type="button" className="stg-btn" disabled={busy || !name.trim()} onClick={save}>
-                                            {busy ? "Saving..." : "Save"}
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <p className="stg-hint" style={{ margin: 0 }}>
-                                        Click a section on the canvas first, then name and save it here.
-                                    </p>
-                                )}
-                            </div>
-
-                            {error && <p className="stg-error" style={{ marginTop: 10 }}>{error}</p>}
-                            {ok && <p className="stg-ok" style={{ marginTop: 10 }}>{ok}</p>}
-
-                            {showReady && (
-                                <>
-                                    <div className="stg-title">Ready-made</div>
-                                    {ready.length === 0 ? (
-                                        <div className="stg-empty">No ready-made templates match your search.</div>
-                                    ) : (
-                                        <div className="stg-grid">{ready.map((t) => card(t, false))}</div>
-                                    )}
-                                </>
-                            )}
-
-                            {showMine && (
-                                <>
-                                    <div className="stg-title">My templates</div>
-                                    {!loggedIn ? (
-                                        <div className="stg-empty">Log in to see your saved templates.</div>
-                                    ) : (
-                                        <>
-                                            {loading && <p className="stg-hint">Loading...</p>}
-                                            {!loading && saved.length === 0 ? (
-                                                <div className="stg-empty">
-                                                    {mine.length === 0
-                                                        ? "Templates you save will appear here."
-                                                        : "No saved templates match your search."}
-                                                </div>
-                                            ) : (
-                                                <div className="stg-grid">{saved.map((t) => card(t, true))}</div>
-                                            )}
-                                        </>
-                                    )}
-                                </>
-                            )}
-                        </div>
+                        {searchField}
+                        {chips}
+                        {galleryBody}
                     </div>
                 </>
             )}

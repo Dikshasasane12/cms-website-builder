@@ -176,10 +176,14 @@ function ConfigCMSInner() {
     // Side panels and canvas zoom
     const [leftPanelOpen, setLeftPanelOpen] = useState(true);
     const [rightPanelOpen, setRightPanelOpen] = useState(true);
-    const [zoom, setZoom] = useState(() => initialDevice() === "mobile" ? 0.26 : 1);
+    const [zoom, setZoom] = useState(() => initialDevice() === "mobile" ? 0.45 : 1);
     const editorWrapperRef = useRef<HTMLDivElement>(null);
+    const builderRef = useRef<HTMLDivElement>(null);
     const mobileMenuRef = useRef<HTMLDivElement>(null);
     const siteSettingsRef = useRef<HTMLDivElement>(null);
+    const pinchRef = useRef<{ distance: number; zoom: number } | null>(null);
+    const zoomRef = useRef(zoom);
+    zoomRef.current = zoom;
 
     const zoomBy = (delta: number) => setZoom((z) => clampZoom(z + delta));
 
@@ -294,16 +298,120 @@ function ConfigCMSInner() {
 
     useEffect(() => {
         const isTouch = window.matchMedia("(max-width: 768px) and (pointer: coarse)").matches;
-        if (isTouch) setRightPanelOpen(Boolean(selectedComponentId || selectedElement));
-    }, [selectedComponentId, selectedElement]);
+        if (!isTouch) return;
+        setRightPanelOpen(!leftPanelOpen && Boolean(selectedComponentId || selectedElement));
+    }, [leftPanelOpen, selectedComponentId, selectedElement]);
 
     useEffect(() => {
-        if (initialDevice() !== "mobile") return;
-        const fit = () => window.requestAnimationFrame(fitZoom);
-        fit();
-        window.addEventListener("resize", fit);
-        return () => window.removeEventListener("resize", fit);
+        const wrapper = editorWrapperRef.current;
+        if (!wrapper || !window.matchMedia("(max-width: 768px) and (pointer: coarse)").matches) return;
+
+        const distance = (touches: TouchList) =>
+            Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+
+        const onTouchStart = (event: TouchEvent) => {
+            if (event.touches.length === 2) {
+                pinchRef.current = { distance: distance(event.touches), zoom: zoomRef.current };
+            }
+        };
+        const onTouchMove = (event: TouchEvent) => {
+            if (event.touches.length !== 2) return;
+            if (!pinchRef.current) {
+                pinchRef.current = { distance: distance(event.touches), zoom: zoomRef.current };
+                return;
+            }
+            event.preventDefault();
+            const nextZoom = pinchRef.current.zoom * distance(event.touches) / pinchRef.current.distance;
+            setZoom(clampZoom(Math.min(1.5, nextZoom)));
+        };
+        const onTouchEnd = (event: TouchEvent) => {
+            if (event.touches.length < 2) pinchRef.current = null;
+        };
+
+        wrapper.addEventListener("touchstart", onTouchStart, { passive: true });
+        wrapper.addEventListener("touchmove", onTouchMove, { passive: false });
+        wrapper.addEventListener("touchend", onTouchEnd);
+        wrapper.addEventListener("touchcancel", onTouchEnd);
+        return () => {
+            wrapper.removeEventListener("touchstart", onTouchStart);
+            wrapper.removeEventListener("touchmove", onTouchMove);
+            wrapper.removeEventListener("touchend", onTouchEnd);
+            wrapper.removeEventListener("touchcancel", onTouchEnd);
+        };
     }, []);
+
+    useEffect(() => {
+        const builder = builderRef.current;
+        if (!builder || !window.matchMedia("(max-width: 768px) and (pointer: coarse)").matches) return;
+
+        const viewport = window.visualViewport;
+        const updateViewport = () => {
+            const height = viewport?.height ?? window.innerHeight;
+            const offsetTop = viewport?.offsetTop ?? 0;
+            const bottomInset = Math.max(0, window.innerHeight - offsetTop - height);
+            builder.style.setProperty("--mobile-viewport-height", `${height}px`);
+            builder.style.setProperty("--mobile-vv-bottom-inset", `${bottomInset}px`);
+            builder.style.setProperty("--mobile-properties-max-height", `${Math.round(height * 0.45)}px`);
+            builder.style.setProperty("--mobile-palette-max-height", `${Math.round(height * 0.55)}px`);
+
+            const canvas = editorWrapperRef.current;
+            if (!canvas) return;
+            const visibleBottom = offsetTop + height;
+            const blockers = [
+                builder.querySelector<HTMLElement>(".palette-rail"),
+                builder.querySelector<HTMLElement>(".palette-flyout"),
+                builder.querySelector<HTMLElement>(".right-panel:not(.is-collapsed)"),
+                builder.querySelector<HTMLElement>(".touch-selection-actions"),
+            ].filter((element): element is HTMLElement =>
+                Boolean(element && getComputedStyle(element).display !== "none")
+            );
+            const canvasBottom = blockers.reduce(
+                (bottom, element) => Math.min(bottom, element.getBoundingClientRect().top),
+                visibleBottom
+            );
+            const canvasTop = canvas.getBoundingClientRect().top;
+            canvas.style.height = `${Math.max(100, canvasBottom - canvasTop - 8)}px`;
+            canvas.style.flex = "0 0 auto";
+        };
+
+        const observer = new ResizeObserver(updateViewport);
+        observer.observe(builder);
+        if (editorWrapperRef.current) observer.observe(editorWrapperRef.current);
+        builder.querySelectorAll(".palette-rail, .palette-flyout, .right-panel, .touch-selection-actions").forEach((element) => {
+            observer.observe(element);
+        });
+        const onFocusIn = (event: FocusEvent) => {
+            const target = event.target;
+            if (target instanceof HTMLElement && target.closest(".right-panel")) {
+                window.requestAnimationFrame(() => target.scrollIntoView({ block: "nearest" }));
+            }
+        };
+
+        updateViewport();
+        window.addEventListener("resize", updateViewport);
+        window.addEventListener("focusin", onFocusIn);
+        viewport?.addEventListener("resize", updateViewport);
+        viewport?.addEventListener("scroll", updateViewport);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener("resize", updateViewport);
+            window.removeEventListener("focusin", onFocusIn);
+            viewport?.removeEventListener("resize", updateViewport);
+            viewport?.removeEventListener("scroll", updateViewport);
+        };
+    }, [leftPanelOpen, rightPanelOpen, selectedComponentId, selectedElement, isPreview]);
+
+    useEffect(() => {
+        if (!selectedComponentId) return;
+        const wrapper = editorWrapperRef.current;
+        if (!wrapper) return;
+        const frame = window.requestAnimationFrame(() => {
+            const target = Array.from(wrapper.querySelectorAll<HTMLElement>("[data-component-id]"))
+                .find((element) => element.dataset.componentId === selectedComponentId);
+            if (target) target.scrollIntoView({ block: "nearest", inline: "nearest" });
+        });
+        return () => window.cancelAnimationFrame(frame);
+    }, [selectedComponentId, leftPanelOpen]);
 
     useEffect(() => {
         if (!mobileMenuOpen && !siteSettingsOpen) return;
@@ -779,9 +887,13 @@ function ConfigCMSInner() {
     }
 
     const closeSavedPreview = useCallback(() => setSavedPreview(null), []);
+    const showPropertiesPanel = rightPanelOpen && (
+        !window.matchMedia("(max-width: 768px) and (pointer: coarse)").matches ||
+        Boolean(selectedCanvasItem || selectedElement)
+    );
 
     return (
-        <div className="builder">
+        <div className="builder" ref={builderRef}>
             {!isPreview ? (
                 <div className="builder-mobile-toolbar">
                     <strong>WEBSITE BUILDER</strong>
@@ -803,7 +915,12 @@ function ConfigCMSInner() {
                                 <button type="button" role="menuitem" onClick={() => { handleClearAll(); setMobileMenuOpen(false); }}>Clear All</button>
                                 <button type="button" role="menuitem" onClick={() => { setIsPreview(true); setMobileMenuOpen(false); }}>Preview</button>
                                 <Link role="menuitem" to="/cms/sites" onClick={() => setMobileMenuOpen(false)}>My Websites</Link>
-                                <button type="button" role="menuitem" onClick={() => { setMobileMenuOpen(false); setSiteSettingsOpen(true); }}>Site settings</button>
+                                <button type="button" role="menuitem" onClick={() => {
+                                    setMobileMenuOpen(false);
+                                    setLeftPanelOpen(false);
+                                    setRightPanelOpen(false);
+                                    setSiteSettingsOpen(true);
+                                }}>Site settings</button>
                                 <div className="mobile-more-user"><CmsAuthBar /></div>
                             </div>
                         )}
@@ -924,7 +1041,12 @@ function ConfigCMSInner() {
                             isNavbarAdded={isNavbarAdded}
                             isFooterAdded={isFooterAdded}
                             panelOpen={leftPanelOpen}
-                            onPanelOpenChange={setLeftPanelOpen}
+                            onPanelOpenChange={(open) => {
+                                setLeftPanelOpen(open);
+                                if (open && window.matchMedia("(max-width: 768px) and (pointer: coarse)").matches) {
+                                    setRightPanelOpen(false);
+                                }
+                            }}
                             pagesContent={
                                 <PagesPanel
                                     pages={pages}
@@ -1038,8 +1160,8 @@ function ConfigCMSInner() {
                         </div>
                     </main>
 
-                    <aside className={`right-panel ${rightPanelOpen ? "" : "is-collapsed"}`}>
-                        {rightPanelOpen ? (
+                    <aside className={`right-panel ${showPropertiesPanel ? "" : "is-collapsed"}`}>
+                        {showPropertiesPanel ? (
                             <>
                                 <div className="panel-bar">
                                     <button

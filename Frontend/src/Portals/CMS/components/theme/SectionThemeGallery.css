@@ -119,3 +119,68 @@
 .sth-gallery .sth-box-container {
   background: #f3f4f6;
 }
+
+@media (max-width: 768px) and (pointer: coarse) {
+  .sth-mobile-view {
+    min-width: 0;
+  }
+
+  .sth-mobile-head {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    margin: -14px -14px 8px;
+    padding: 4px 10px;
+    background: #fff;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .sth-mobile-head h4 {
+    margin: 0;
+    font-size: 15px;
+  }
+
+  .sth-mobile-head button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #374151;
+    font-size: 14px;
+  }
+
+  .sth-mobile-head .sth-close {
+    font-size: 22px;
+  }
+
+  .sth-mobile-view .sth-hint {
+    line-height: 1.4;
+  }
+
+  .sth-mobile-view .sth-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .sth-mobile-view button.sth-card {
+    min-height: 44px;
+    padding: 6px !important;
+    touch-action: manipulation;
+  }
+
+  .sth-mobile-view .sth-preview {
+    max-width: none;
+    height: 76px !important;
+  }
+
+  .sth-backdrop,
+  .sth-gallery {
+    display: none;
+  }
+}

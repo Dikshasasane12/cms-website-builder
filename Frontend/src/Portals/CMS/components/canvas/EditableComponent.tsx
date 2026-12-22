@@ -420,6 +420,7 @@ useEffect(() => {
     return (
     <div
       ref={wrapperRef}
+      data-component-id={component.id}
       className={`editable-child ${isSelected ? 'selected' : ''} ${isGroupMember ? 'group-member' : ''} ${isMultiSelected ? 'multi-selected' : ''}`}
       style={{
         position: 'absolute',

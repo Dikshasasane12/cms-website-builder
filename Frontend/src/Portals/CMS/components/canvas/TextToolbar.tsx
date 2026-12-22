@@ -34,9 +34,17 @@ function TextToolbar({ component, anchorRef }: Props) {
       const r = el.getBoundingClientRect();
       const barHeight = 40;
       const above = r.top - barHeight - 28;
+      const mobile = window.matchMedia('(max-width: 768px) and (pointer: coarse)').matches;
+      const sideGap = mobile ? 8 : 4;
+      const barWidth = mobile ? Math.max(0, window.innerWidth - sideGap * 2) : 400;
+      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
       setPos({
-        top: above >= 4 ? above : r.bottom + 8,
-        left: Math.max(4, Math.min(r.left, window.innerWidth - 400)),
+        top: mobile
+          ? Math.max(sideGap, Math.min(above >= sideGap ? above : r.bottom + 8, viewportHeight - barHeight - sideGap))
+          : above >= 4 ? above : r.bottom + 8,
+        left: mobile
+          ? Math.max(sideGap, Math.min(r.left, window.innerWidth - barWidth - sideGap))
+          : Math.max(4, Math.min(r.left, window.innerWidth - 400)),
       });
     };
     update();
